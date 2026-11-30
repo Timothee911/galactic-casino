@@ -683,8 +683,6 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
 </section>
 
 <script>
-/* Rien n'est conservé : tout est gardé en mémoire et repart de zéro à chaque rafraîchissement */
-const store=(()=>{const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)}}})();
 const $=s=>document.querySelector(s);
 const HOUSE=0.97;
 const CR='<i class="cr" role="img" aria-label="crédits"></i>';
@@ -715,8 +713,8 @@ const ITEMS=[
  {id:'boost',t:'boost',n:'Boost VIP',d:'+5 % sur tous tes gains, pour toujours',p:1500,ic:'+5 %'}
 ];
 const Shop={own:['th-base','b-none','sh-base'],theme:'base',badge:'',ship:'base',
- load(){try{const s=JSON.parse(store.getItem('gc_shop'));if(s&&Array.isArray(s.own)){Object.assign(this,s);if(!this.own.includes('sh-base'))this.own.push('sh-base')}}catch(e){}this.apply()},
- save(){try{store.setItem('gc_shop',JSON.stringify({own:this.own,theme:this.theme,badge:this.badge,ship:this.ship}))}catch(e){}},
+ load(){try{const s=JSON.parse(localStorage.getItem('gc_shop'));if(s&&Array.isArray(s.own)){Object.assign(this,s);if(!this.own.includes('sh-base'))this.own.push('sh-base')}}catch(e){}this.apply()},
+ save(){try{localStorage.setItem('gc_shop',JSON.stringify({own:this.own,theme:this.theme,badge:this.badge,ship:this.ship}))}catch(e){}},
  apply(){document.documentElement.dataset.theme=this.theme;Bank.render()},
  boost(){return this.own.includes('boost')?1.05:1},
  render(){
@@ -745,8 +743,8 @@ const Shop={own:['th-base','b-none','sh-base'],theme:'base',badge:'',ship:'base'
 
 /* ---------- Banque unique (persistée + synchronisée entre onglets) ---------- */
 const Bank={bal:1000,
- load(){try{const v=store.getItem('gc_bal');if(v!==null&&!isNaN(v))this.bal=+v}catch(e){}this.render()},
- save(){try{store.setItem('gc_bal',String(this.bal))}catch(e){}},
+ load(){try{const v=localStorage.getItem('gc_bal');if(v!==null&&!isNaN(v))this.bal=+v}catch(e){}this.render()},
+ save(){try{localStorage.setItem('gc_bal',String(this.bal))}catch(e){}},
  render(){
   $('#global-balance').innerHTML=`${Shop.badge} ${this.bal.toFixed(2)}${CR}`.trim();
   $('#reload-btn').disabled=this.bal>=10||!!current;
@@ -755,14 +753,18 @@ const Bank={bal:1000,
  take(b){if(!(b>0)||b>this.bal)return false;this.set(this.bal-b);return true},
  pay(a){const p=Math.round(a*Shop.boost()*100)/100;this.set(this.bal+p);return p}
 };
-
+window.addEventListener('storage',e=>{
+ if(e.key==='gc_bal'&&e.newValue!==null){Bank.bal=+e.newValue;Bank.render()}
+ if(e.key==='gc_shop'){Shop.load();Shop.render()}
+ if(e.key==='gc_stats'){Stats.load();if($('#stats-page').classList.contains('active-page'))Stats.render()}
+});
 
 /* ---------- Sons (Web Audio, aucun fichier) ---------- */
 const Snd={on:true,ctx:null,
- load(){try{this.on=store.getItem('gc_snd')!=='0'}catch(e){}this.ui()},
+ load(){try{this.on=localStorage.getItem('gc_snd')!=='0'}catch(e){}this.ui()},
  ui(){const b=$('#snd-btn');b.textContent=this.on?'Son activé':'Son coupé';b.setAttribute('aria-pressed',String(this.on))},
  unlock(){try{const C=this.ctx||(this.ctx=new(window.AudioContext||window.webkitAudioContext)());if(C.state==='suspended')C.resume()}catch(e){}},
- toggle(){this.on=!this.on;try{store.setItem('gc_snd',this.on?'1':'0')}catch(e){}this.ui();this.unlock();if(this.on)this.tone(660,.1)},
+ toggle(){this.on=!this.on;try{localStorage.setItem('gc_snd',this.on?'1':'0')}catch(e){}this.ui();this.unlock();if(this.on)this.tone(660,.1)},
  tone(f,d=.12,type='sine',vol=.07,at=0){
   if(!this.on||!this.ctx)return;
   try{
@@ -783,8 +785,8 @@ addEventListener('keydown',()=>Snd.unlock(),{once:true});
 /* ---------- Statistiques et historique ---------- */
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`};
 const Stats={d:{n:0,w:0,best:0,net:0,h:[]},
- load(){try{const s=JSON.parse(store.getItem('gc_stats'));if(s&&Array.isArray(s.h))this.d=s}catch(e){}},
- save(){try{store.setItem('gc_stats',JSON.stringify(this.d))}catch(e){}},
+ load(){try{const s=JSON.parse(localStorage.getItem('gc_stats'));if(s&&Array.isArray(s.h))this.d=s}catch(e){}},
+ save(){try{localStorage.setItem('gc_stats',JSON.stringify(this.d))}catch(e){}},
  record(g,bet,pay){
   const net=Math.round((pay-bet)*100)/100,d=this.d;
   d.n++;if(net>0)d.w++;if(net>d.best)d.best=net;
@@ -806,7 +808,7 @@ function lockNav(on){document.querySelectorAll('.navlink[data-nav]').forEach(b=>
 
 /* ---------- Bonus quotidien ---------- */
 const Daily={KEY:'gc_daily',COOL:20*3600*1000,AMT:100,
- last(){try{return +store.getItem(this.KEY)||0}catch(e){return 0}},
+ last(){try{return +localStorage.getItem(this.KEY)||0}catch(e){return 0}},
  left(){return Math.max(0,this.last()+this.COOL-Date.now())},
  render(){
   const b=$('#daily-btn'),l=this.left();
@@ -816,7 +818,7 @@ const Daily={KEY:'gc_daily',COOL:20*3600*1000,AMT:100,
  },
  claim(){
   if(this.left()>0)return;
-  try{store.setItem(this.KEY,String(Date.now()))}catch(e){return toast('Bonus indisponible : le navigateur bloque le stockage','lose')}
+  try{localStorage.setItem(this.KEY,String(Date.now()))}catch(e){return toast('Bonus indisponible : le navigateur bloque le stockage','lose')}
   Bank.set(Bank.bal+this.AMT);Snd.win();toast(`Bonus du jour : +${this.AMT}${CR}`,'win');this.render();Lobby.render();
  }
 };
@@ -992,7 +994,7 @@ cv.addEventListener('pointerdown',e=>{if(current==='canyon'&&e.pointerType!=='mo
 cv.addEventListener('pointerup',letGo);cv.addEventListener('pointercancel',letGo);
 cv.addEventListener('pointermove',steer);
 const Canyon={raf:0,fx:0,last:0,score:1,x:300,tx:300,vx:0,obs:[],orbs:[],warns:[],wallT:0,stars:[],parts:[],bet:0,got:0,best:0,shake:0,pal:{},
- loadBest(){try{this.best=+store.getItem('gc_canyon_best')||0}catch(e){}},
+ loadBest(){try{this.best=+localStorage.getItem('gc_canyon_best')||0}catch(e){}},
  info(){
   const rec=this.best>1?`Meilleure cote : ${this.best.toFixed(2)}x`:'';
   $('#canyon-sub').textContent=(current==='canyon'?[`Niveau ${this.lvl()}`,`Orbes dorés : ${this.got}`,rec]:[TOUCHY?'Pose le doigt et glisse pour piloter. Relâche pour encaisser':'Flèches ← →, touches Q et D, ou glisse le doigt',rec]).filter(Boolean).join(' · ');
@@ -1137,7 +1139,7 @@ const Canyon={raf:0,fx:0,last:0,score:1,x:300,tx:300,vx:0,obs:[],orbs:[],warns:[
   this.fx=(this.parts.length||this.shake>0)?requestAnimationFrame(t=>this.fxTick(t)):0;
  },
  end(){
-  if(this.score>this.best){this.best=this.score;try{store.setItem('gc_canyon_best',String(this.best))}catch(e){}}
+  if(this.score>this.best){this.best=this.score;try{localStorage.setItem('gc_canyon_best',String(this.best))}catch(e){}}
   this.info();
  },
  cash(){

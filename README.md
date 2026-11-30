@@ -33,4 +33,4 @@ Une page admin protégée par un code permet d'ajuster le solde et la boutique. 
 Ouvre simplement `index.html` dans ton navigateur, ou active GitHub Pages sur la branche `main`.
 
 ## Données
-Rien n'est sauvegardé : solde, achats, statistiques et bonus du jour repartent de zéro à chaque rafraîchissement de la page.
+Le solde et les achats sont sauvegardés dans le `localStorage` du navigateur.
