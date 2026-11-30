@@ -648,7 +648,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(244,239,224,.18)" stroke-width="2" stroke-dasharray="4 8"/>
       <g class="gear"><path fill="#f2b84b" d="M52 14h16l3 11 8 3 10-6 11 11-6 10 3 8 11 3v16l-11 3-3 8 6 10-11 11-10-6-8 3-3 11H52l-3-11-8-3-10 6-11-11 6-10-3-8-11-3V52l11-3 3-8-6-10 11-11 10 6 8-3Z" transform="translate(0 0) scale(.62) translate(36 36)"/><circle cx="60" cy="60" r="11" fill="#0c1127"/></g></svg>
     <h2 id="maint-title">Canyon est en maintenance</h2>
-    <p>Nous améliorons ce jeu. Il revient très bientôt, et tes crédits n'ont pas bougé.</p>
+    <p id="maint-text">Nous améliorons ce jeu. Il revient très bientôt, et tes crédits n'ont pas bougé.</p>
     <button class="btn play" onclick="navigateTo('lobby')">Retour au lobby</button>
   </div>
 </section>
@@ -875,10 +875,10 @@ function setRunning(g,on){
  document.querySelectorAll(`#${g}-page .rail input,#${g}-page .rail select`).forEach(e=>e.disabled=on);
  lockNav(on);Bank.render();
 }
-const MAINTENANCE={'canyon-page':'Canyon'};
+const MAINTENANCE={'canyon-page':'Canyon','admin-page':'Administration'};
 function navigateTo(id){
  if(current)return;
- if(MAINTENANCE[id]){$('#maint-title').textContent=MAINTENANCE[id]+' est en maintenance';id='maint-page'}
+ if(MAINTENANCE[id]){const adm=id==='admin-page';$('#maint-title').textContent=adm?'Administration en maintenance':MAINTENANCE[id]+' est en maintenance';$('#maint-text').textContent=adm?'Cette page est temporairement fermée. Elle sera de retour bientôt.':'Nous améliorons ce jeu. Il revient très bientôt, et tes crédits n\'ont pas bougé.';id='maint-page'}
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active-page'));
  $('#'+id).classList.add('active-page');toast('');
  document.querySelectorAll('.navlink[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===id));
