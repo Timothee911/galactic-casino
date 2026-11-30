@@ -295,6 +295,11 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
 .tile.maint-on{filter:saturate(.35)}
 .tile.maint-on .odds{background:rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.gear{animation:none}}
+.mini.pulse{animation:pulse .9s ease-in-out 3}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(242,184,75,.45);transform:scale(1.06)}}
+.bet input{min-width:0}
+.keyhint{font-size:.82rem;color:rgba(244,239,224,.55);margin:-6px 0 0}
+@media (max-width:820px),(pointer:coarse){.keyhint{display:none}}
 </style>
 </head>
 <body class="intro">
@@ -443,8 +448,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Crash</h2>
     <p class="rule">Le multiplicateur monte jusqu'au crash. Encaisse avant pour garder tes gains.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="crash-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('crash',.5)">½</button><button class="qb" onclick="Bet.mul('crash',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="crash-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('crash',.5)">½</button><button class="qb" onclick="Bet.mul('crash',2)">×2</button><button class="qb" onclick="Bet.max(\'crash\')">Max</button></div>
     </label>
     <label class="field">Encaissement auto à (x), facultatif
       <input type="number" id="crash-auto" placeholder="ex. 2.00" min="1.01" step="0.01">
@@ -463,8 +468,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Mines</h2>
     <p class="rule">Révèle des diamants, évite les bombes. Plus il y a de mines, plus la cote grimpe vite.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="mines-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('mines',.5)">½</button><button class="qb" onclick="Bet.mul('mines',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="mines-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('mines',.5)">½</button><button class="qb" onclick="Bet.mul('mines',2)">×2</button><button class="qb" onclick="Bet.max(\'mines\')">Max</button></div>
     </label>
     <label class="field">Nombre de mines <select id="mines-count"></select></label>
     <div class="bar"><button id="mines-start" class="btn play" onclick="Mines.start()">Lancer</button>
@@ -481,8 +486,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Canyon</h2>
     <p class="rule">Esquive les rochers, les comètes (une flèche rouge les annonce) et les murs à brèche. Chaque orbe doré ajoute 0.10x, la cote monte avec le temps, mais tout accélère. Une collision fait perdre la mise. Sur téléphone, relâcher le doigt encaisse.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="canyon-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('canyon',.5)">½</button><button class="qb" onclick="Bet.mul('canyon',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="canyon-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('canyon',.5)">½</button><button class="qb" onclick="Bet.mul('canyon',2)">×2</button><button class="qb" onclick="Bet.max(\'canyon\')">Max</button></div>
     </label>
     <div class="bar"><button id="canyon-start" class="btn play" onclick="Canyon.start()">Voler</button>
     <button id="canyon-cash" class="btn cash" onclick="Canyon.cash()">Éjection</button></div>
@@ -498,8 +503,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Pile ou face</h2>
     <p class="rule">Choisis un côté. Bonne réponse : ta mise presque doublée.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="coin-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('coin',.5)">½</button><button class="qb" onclick="Bet.mul('coin',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="coin-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('coin',.5)">½</button><button class="qb" onclick="Bet.mul('coin',2)">×2</button><button class="qb" onclick="Bet.max(\'coin\')">Max</button></div>
     </label>
     <div class="bar"><div class="pair">
       <button class="btn play" onclick="Coin.play('Pile')">Pile</button>
@@ -517,8 +522,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Dés</h2>
     <p class="rule">Un dé de 1 à 100. Un seuil bas est plus risqué et paie plus.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="dice-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('dice',.5)">½</button><button class="qb" onclick="Bet.mul('dice',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="dice-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('dice',.5)">½</button><button class="qb" onclick="Bet.mul('dice',2)">×2</button><button class="qb" onclick="Bet.max(\'dice\')">Max</button></div>
     </label>
     <label class="field">Seuil : sous <b id="dice-x" style="color:var(--ivory)">50</b>
       <input type="range" id="dice-slider" min="2" max="95" value="50" oninput="Dice.upd()">
@@ -536,8 +541,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Plinko</h2>
     <p class="rule">La bille rebondit sur 8 rangées de clous. Les bords paient le plus, le centre le moins.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="plinko-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('plinko',.5)">½</button><button class="qb" onclick="Bet.mul('plinko',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="plinko-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('plinko',.5)">½</button><button class="qb" onclick="Bet.mul('plinko',2)">×2</button><button class="qb" onclick="Bet.max(\'plinko\')">Max</button></div>
     </label>
     <label class="field">Risque
       <select id="plinko-risk" onchange="Plinko.setup()"><option value="0">Faible</option><option value="1" selected>Moyen</option><option value="2">Élevé</option></select>
@@ -555,8 +560,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Roue</h2>
     <p class="rule">Vingt cases, une seule pointe. Plus le risque est élevé, plus les cases vides sont nombreuses et les gains grands.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="wheel-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('wheel',.5)">½</button><button class="qb" onclick="Bet.mul('wheel',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="wheel-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('wheel',.5)">½</button><button class="qb" onclick="Bet.mul('wheel',2)">×2</button><button class="qb" onclick="Bet.max(\'wheel\')">Max</button></div>
     </label>
     <label class="field">Risque
       <select id="wheel-risk" onchange="Wheel.draw()"><option value="0">Prudent</option><option value="1" selected>Équilibré</option><option value="2">Audacieux</option></select>
@@ -574,8 +579,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Hi-Lo</h2>
     <p class="rule">Devine si la prochaine carte est plus haute ou plus basse (l'as est la plus basse, le roi la plus haute). Une égalité fait perdre. Enchaîne les bonnes réponses, encaisse quand tu veux.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="hilo-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('hilo',.5)">½</button><button class="qb" onclick="Bet.mul('hilo',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="hilo-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('hilo',.5)">½</button><button class="qb" onclick="Bet.mul('hilo',2)">×2</button><button class="qb" onclick="Bet.max(\'hilo\')">Max</button></div>
     </label>
     <div class="bar"><button id="hilo-start" class="btn play" onclick="HiLo.start()">Distribuer</button>
     <div class="acts" id="hilo-acts">
@@ -597,8 +602,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Machine à sous</h2>
     <p class="rule">Trois rouleaux. Trois symboles identiques paient la cote du tableau, et deux cerises remboursent déjà un peu plus que ta mise.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="slots-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('slots',.5)">½</button><button class="qb" onclick="Bet.mul('slots',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="slots-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('slots',.5)">½</button><button class="qb" onclick="Bet.mul('slots',2)">×2</button><button class="qb" onclick="Bet.max(\'slots\')">Max</button></div>
     </label>
     <div class="bar"><button class="btn play" onclick="Slots.play()">Lancer</button></div>
   </aside>
@@ -614,8 +619,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Keno</h2>
     <p class="rule">Choisis de 1 à 5 numéros parmi 20. Le tirage en révèle 8. Plus tu en trouves, plus tu gagnes.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="keno-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('keno',.5)">½</button><button class="qb" onclick="Bet.mul('keno',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="keno-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('keno',.5)">½</button><button class="qb" onclick="Bet.mul('keno',2)">×2</button><button class="qb" onclick="Bet.max(\'keno\')">Max</button></div>
     </label>
     <button class="btn ghost" onclick="Keno.random()">Choisir 5 numéros au hasard</button>
     <div class="bar"><button class="btn play" onclick="Keno.play()">Lancer le tirage</button></div>
@@ -631,8 +636,8 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <aside class="rail">
     <h2>Tour</h2>
     <p class="rule">À chaque étage, choisis une case. Un piège te fait tout perdre, une case sûre te fait monter. Encaisse quand tu veux.</p>
-    <label class="field">Mise
-      <div class="bet"><input type="number" id="tower-bet" value="10" min="1" step="1"><button class="qb" onclick="Bet.mul('tower',.5)">½</button><button class="qb" onclick="Bet.mul('tower',2)">×2</button></div>
+    <label class="field">Mise (min. 10)
+      <div class="bet"><input type="number" id="tower-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('tower',.5)">½</button><button class="qb" onclick="Bet.mul('tower',2)">×2</button><button class="qb" onclick="Bet.max(\'tower\')">Max</button></div>
     </label>
     <label class="field">Difficulté
       <select id="tower-diff" onchange="Tower.build(false)"><option value="0">Facile : 4 cases, 1 piège</option><option value="1" selected>Normal : 3 cases, 1 piège</option><option value="2">Difficile : 2 cases, 1 piège</option><option value="3">Extrême : 3 cases, 2 pièges</option></select>
@@ -853,18 +858,39 @@ const Lobby={render(){
 /* ---------- Gestion d'une seule manche à la fois ---------- */
 let current=null;
 function toast(t,cls=''){const m=$('#msg');m.innerHTML=t;m.className=cls}
+const MIN_BET=10;
+function lowBalance(){toast(`Solde trop bas : il faut au moins ${MIN_BET} pour jouer. Utilise « Recharger ».`,'lose');const r=$('#reload-btn');r.classList.remove('pulse');void r.offsetWidth;r.classList.add('pulse')}
 function getBet(g){
- const b=Math.round(parseFloat($(`#${g}-bet`).value)*100)/100;
+ const i=$(`#${g}-bet`),b=Math.round(parseFloat(i.value)*100)/100;
+ if(Bank.bal<MIN_BET){lowBalance();return 0}
  if(!(b>0)){toast('Mise invalide','lose');return 0}
+ if(b<MIN_BET){i.value=MIN_BET;toast(`Mise minimum : ${MIN_BET}`,'lose');return 0}
  if(b>Bank.bal){toast('Solde insuffisant','lose');return 0}
  return b;
 }
 const Bet={mul(g,f){
  const i=$(`#${g}-bet`);if(i.disabled)return;
- let v=Math.max(1,Math.round((parseFloat(i.value)||0)*f));
- if(Bank.bal>=1)v=Math.min(v,Math.floor(Bank.bal));
+ let v=Math.max(MIN_BET,Math.round((parseFloat(i.value)||0)*f));
+ if(Bank.bal>=MIN_BET)v=Math.min(v,Math.floor(Bank.bal));
  i.value=v;
-}};
+},
+max(g){const i=$(`#${g}-bet`);if(i.disabled)return;i.value=Math.max(MIN_BET,Math.floor(Bank.bal))}};
+// Une mise sous le minimum est remontée à 10 dès qu'on quitte le champ
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('.bet input')){const v=parseFloat(t.value);if(!(v>=MIN_BET))t.value=MIN_BET}});
+// Raccourcis : Entrée dans le champ de mise, ou Espace, lance l'action principale du jeu affiché
+function mainAction(){
+ const pg=document.querySelector('.page.active-page');if(!pg||!pg.classList.contains('game'))return null;
+ const btns=[...pg.querySelectorAll('.bar .btn')].filter(b=>b.offsetParent&&!b.disabled);
+ return btns.length===1?btns[0]:null;
+}
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ const t=e.target,typing=t.matches&&t.matches('input,textarea,select');
+ if((e.key==='Enter'&&typing&&t.matches('.bet input'))||(e.code==='Space'&&!typing&&!(t.matches&&t.matches('button')))){
+  if(current==='canyon')return;
+  const b=mainAction();if(b){e.preventDefault();if(typing)t.dispatchEvent(new Event('change',{bubbles:true}));b.click()}
+ }
+});
 function setRunning(g,on){
  current=on?g:null;
  const s=$(`#${g}-start`),c=$(`#${g}-cash`);
@@ -1483,7 +1509,7 @@ const Admin={ok:false,fails:0,until:0,
  resetStats(){if(!this.ok)return;Stats.reset();toast('Statistiques effacées','win')}
 };
 
-Shop.load();Bank.load();Snd.load();Stats.load();Canyon.loadBest();Lobby.render();Daily.render();setInterval(()=>Daily.render(),30000);Crash.reset();Mines.build(false);Dice.upd();Plinko.setup();Wheel.draw();HiLo.reset();Slots.render();Keno.build();Tower.build(false);
+Shop.load();Bank.load();Snd.load();Stats.load();Canyon.loadBest();Lobby.render();Daily.render();setInterval(()=>Daily.render(),30000);document.querySelectorAll('.game:not(#coin-page) .rail .bar').forEach(b=>b.insertAdjacentHTML('afterend','<p class="keyhint">Raccourci : Espace pour jouer</p>'));Crash.reset();Mines.build(false);Dice.upd();Plinko.setup();Wheel.draw();HiLo.reset();Slots.render();Keno.build();Tower.build(false);
 setTimeout(()=>document.body.classList.remove('intro'),1600);
 </script>
 </body>

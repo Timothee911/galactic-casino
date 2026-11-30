@@ -15,6 +15,8 @@ Petit casino en un seul fichier HTML, jouable dans le navigateur, avec des **cr�
 - 🔢 **Keno** : 1 à 5 numéros, 8 tirés sur 20
 - 🗼 **Tour** : huit étages, quatre niveaux de difficulté
 
+Mise minimum : **10 crédits** sur tous les jeux. Le bouton **Max** mise tout ton solde, et **Espace** (ou Entrée dans le champ de mise) lance la partie sur ordinateur.
+
 Chaque nouveau jeu a un retour théorique d'environ 97 %, calculé à partir des vraies probabilités.
 
 ## Boutique
