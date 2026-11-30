@@ -311,7 +311,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
 :root[data-theme=retro]{--void:#1d1410;--void2:#2b1e17;--felt:#6b3d24;--felt-d:#4a2817;--brass:#f5a524;--brass-ink:#2a1800;--win:#9fe07a}
 :root[data-theme=aurora]{--void:#04121a;--void2:#0a2230;--felt:#13505a;--felt-d:#0b343e;--brass:#9dffcf;--brass-ink:#002417;--win:#d2ff8f}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
-#notifs{position:fixed;top:76px;right:16px;z-index:70;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 32px))}
+#notifs{position:fixed;bottom:24px;right:16px;z-index:70;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 32px))}
 .notif{display:flex;gap:12px;align-items:center;background:var(--void2);border:1px solid var(--brass);border-radius:16px;padding:12px 14px;box-shadow:0 14px 30px rgba(0,0,0,.45);animation:nIn .35s cubic-bezier(.2,.9,.3,1.2)}
 .notif.out{opacity:0;transform:translateX(20px);transition:.4s}
 .notif b{display:block;font-size:.95rem}.notif span{font-size:.88rem;color:var(--mute)}
@@ -347,7 +347,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
 .lvl-num{flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font:700 1.7rem var(--f-d);background:var(--brass);color:var(--brass-ink)}
 .lvl-info{flex:1;min-width:0}.lvl-info small{color:var(--mute)}
 .bar-xp{height:7px;border-radius:4px;background:rgba(244,239,224,.12);overflow:hidden;margin:6px 0 4px}
-.bar-xp.big{height:10px}
+.bar-xp.lg{height:10px}
 .bar-xp i{display:block;height:100%;background:var(--brass);border-radius:4px}
 .quests{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .quest{background:var(--void2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
@@ -401,12 +401,133 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
 @media (max-width:480px){.navlink{padding:7px 8px;font-size:.84rem}}
 .t-amt{white-space:nowrap}
 @media (max-width:480px){.t-amt{font-size:1.45rem}}
+/* ==========================================================
+   FINITIONS : ciel étoilé, verre dépoli, tables plein écran
+   ========================================================== */
+body{
+  background:
+    radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(1px 1px at 68% 8%,rgba(255,255,255,.45),transparent 60%),
+    radial-gradient(1.5px 1.5px at 84% 42%,rgba(255,255,255,.5),transparent 60%),
+    radial-gradient(1px 1px at 32% 64%,rgba(255,255,255,.35),transparent 60%),
+    radial-gradient(1px 1px at 52% 88%,rgba(255,255,255,.4),transparent 60%),
+    radial-gradient(1.5px 1.5px at 6% 82%,rgba(255,255,255,.4),transparent 60%),
+    radial-gradient(60% 45% at 85% -5%,color-mix(in srgb,var(--brass) 14%,transparent),transparent 70%),
+    radial-gradient(55% 50% at 0% 30%,color-mix(in srgb,var(--felt) 38%,transparent),transparent 70%),
+    radial-gradient(70% 60% at 100% 100%,color-mix(in srgb,var(--void2) 90%,transparent),transparent 70%),
+    var(--void);
+  background-size:520px 520px,610px 610px,700px 700px,470px 470px,560px 560px,640px 640px,auto,auto,auto,auto;
+  background-attachment:fixed;
+}
+/* En-tête */
+.top{background:color-mix(in srgb,var(--void) 72%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.08rem;cursor:default}
+.brand .cr{width:30px;height:30px;margin:0;filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--brass) 45%,transparent))}
+.navlink{transition:color .15s,background .15s}
+.navlink.on{background:color-mix(in srgb,var(--brass) 16%,transparent);color:var(--brass)}
+.wallet{background:color-mix(in srgb,var(--void2) 80%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+#global-balance{font:700 1rem var(--f-d);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+/* Message de résultat : une pastille flottante au lieu d'une ligne fixe */
+#msg{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:65;min-height:0;max-width:min(560px,calc(100vw - 32px));padding:10px 20px;border-radius:999px;
+  background:color-mix(in srgb,var(--void2) 92%,transparent);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.45);backdrop-filter:blur(10px);
+  transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.2);font-variant-numeric:tabular-nums}
+#msg:empty{opacity:0;transform:translate(-50%,-10px);pointer-events:none}
+#msg.win{background:var(--win);color:#06281a;border-color:transparent}
+#msg.lose{background:color-mix(in srgb,var(--loss) 92%,#000);color:#2b0505;border-color:transparent}
+@media (max-width:820px){#msg{top:auto;bottom:calc(96px + env(safe-area-inset-bottom))}}
+.page{padding-top:10px}
+/* Boutons */
+.btn.play{background:linear-gradient(180deg,color-mix(in srgb,var(--brass) 80%,#fff) 0%,var(--brass) 55%,color-mix(in srgb,var(--brass) 82%,#000) 100%);color:var(--brass-ink);
+  box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 10px 24px color-mix(in srgb,var(--brass) 30%,transparent);transition:transform .12s,filter .15s,box-shadow .15s}
+.btn.play:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 14px 30px color-mix(in srgb,var(--brass) 40%,transparent)}
+.btn.cash{box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 24px color-mix(in srgb,var(--win) 30%,transparent)}
+.btn.ghost{border:1px solid var(--line);background:rgba(255,255,255,.05)}
+.btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.qb{transition:background .15s,border-color .15s}
+.qb:hover:not(:disabled){background:rgba(255,255,255,.14);border-color:color-mix(in srgb,var(--brass) 50%,transparent)}
+input,select{background:rgba(0,0,0,.25);box-shadow:inset 0 2px 6px rgba(0,0,0,.25);transition:border-color .15s}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+/* Pages de jeu : table large, réglages à droite, couleur du jeu */
+.game{--gc:var(--felt);max-width:1220px;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding-top:18px}
+.game .stage{min-height:clamp(480px,calc(100vh - 150px),760px);display:flex;flex-direction:column;justify-content:center;padding:28px;
+  background:
+    radial-gradient(90% 60% at 50% 0%,color-mix(in srgb,var(--gc,var(--felt)) 42%,transparent),transparent 70%),
+    radial-gradient(120% 100% at 50% 0%,var(--felt),var(--felt-d));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gc) 45%,transparent),0 0 0 9px color-mix(in srgb,var(--void2) 88%,#000),0 0 0 10px color-mix(in srgb,var(--gc) 30%,transparent),0 30px 60px rgba(0,0,0,.45),inset 0 0 80px rgba(0,0,0,.35)}
+.game .stage>:is(.readout,.pcards,.reels,.kn-pay,.bj-table,.mines-grid,.keno-grid,.tower,.roul-board,.paytable){width:100%}
+.game .stage>:is(.big,.die,.wheel-wrap,.roul-wrap){align-self:center}
+.game .stage>canvas{align-self:center}
+.game .stage .strip{position:absolute;top:16px;left:20px;right:20px;margin:0}
+.game .rail{position:sticky;top:84px;background:linear-gradient(180deg,color-mix(in srgb,var(--gc,var(--brass)) 14%,var(--void2)) 0,var(--void2) 140px);box-shadow:0 20px 40px rgba(0,0,0,.3)}
+.game .rail h2{display:flex;align-items:center;gap:10px;font-size:1.45rem}
+.game .rail h2::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--gc,var(--brass));box-shadow:0 0 12px var(--gc,var(--brass));flex:none}
+.back{align-self:flex-start;background:none;border:0;padding:0;margin:-4px 0 -6px;color:var(--mute);font:600 .88rem var(--f-b);cursor:pointer}
+.back:hover:not(:disabled){color:var(--ivory)}
+.back:disabled{opacity:.35;cursor:not-allowed}
+.multiplier{text-shadow:0 4px 24px rgba(0,0,0,.35)}
+@media (max-width:820px){
+  .game{gap:16px;padding-top:8px}
+  .game .stage{min-height:0;padding:18px;box-shadow:0 0 0 1px color-mix(in srgb,var(--gc) 45%,transparent),0 18px 40px rgba(0,0,0,.4),inset 0 0 60px rgba(0,0,0,.3)}
+  .game .stage .strip{position:static;margin:0 0 6px}
+  .game .rail{position:static}
+}
+/* Titres des pages Boutique, Profil, Classement */
+.shop{max-width:920px}
+.shop>h2{font-size:clamp(1.9rem,5vw,2.6rem);letter-spacing:-.035em;margin:22px 0 6px}
+.grp{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;margin:30px 0 12px;scroll-margin-top:140px}
+.grp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+/* Boutique en cartes */
+.chips{position:sticky;top:70px;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:8px 0 0;scrollbar-width:none;background:linear-gradient(var(--void) 70%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--void2);border-radius:999px;padding:8px 14px;font:600 .88rem var(--f-b);cursor:pointer;white-space:nowrap}
+.chips button:hover{border-color:var(--brass)}
+#shop-grid .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;border:0}
+#shop-grid .item{display:grid;grid-template-columns:1fr auto;grid-template-areas:"sw sw" "info info" "price btn";align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:20px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--void2) 100%,#fff 3%),var(--void2));transition:transform .15s,border-color .15s}
+#shop-grid .item:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--brass) 45%,var(--line))}
+#shop-grid .sw{grid-area:sw;width:100%;height:84px;border-radius:14px;font-size:2.2rem;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.08),rgba(0,0,0,.25))}
+#shop-grid .sw.txt{font-size:1.5rem}
+#shop-grid .sw svg{width:44px;height:44px}
+#shop-grid .info{grid-area:info;min-width:0}
+#shop-grid .price{grid-area:price;font:700 .95rem var(--f-d)}
+#shop-grid .item>button{grid-area:btn}
+#shop-grid .item.rare{border-style:dashed;grid-template-areas:"sw sw" "info info" "price price"}
+#shop-grid .item.rare>button{display:none}
+#shop-grid .item.rare .price::before{content:"🔒 "}
+#shop-grid .item.rare .price{max-width:none;text-align:left;font:500 .8rem var(--f-b)}
+#shop-grid .item.equipped{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset,0 10px 28px color-mix(in srgb,var(--brass) 18%,transparent)}
+/* Profil */
+.lvl-card{position:relative;overflow:hidden;padding:22px;border-color:color-mix(in srgb,var(--brass) 40%,var(--line));background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--brass) 16%,transparent),transparent 60%),var(--void2)}
+.lvl-num{width:84px;height:84px;font-size:1.9rem;background:conic-gradient(var(--brass) var(--p,0%),rgba(244,239,224,.12) 0);position:relative}
+.lvl-num::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--void2)}
+.lvl-num span{position:relative;color:var(--brass)}
+.lvl-info b{font:700 1.2rem var(--f-d)}
+.ach:not(.locked){border-color:color-mix(in srgb,var(--brass) 45%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--brass) 8%,var(--void2)),var(--void2))}
+.ach:not(.locked) .a-ic{background:color-mix(in srgb,var(--brass) 25%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--brass) 25%,transparent)}
+.kpi{background:linear-gradient(180deg,color-mix(in srgb,var(--void2) 100%,#fff 3%),var(--void2))}
+.kpi b{font-weight:700;font-size:1.4rem}
+#stats-hist .item{padding:11px 4px}
+/* Classement */
+.board{border:0;display:grid;gap:8px}
+.board .item{border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--void2)}
+.board li:nth-child(-n+3){padding:16px}
+.board li:nth-child(1){border-color:#ffd36b;background:linear-gradient(90deg,rgba(255,211,107,.14),var(--void2) 60%)}
+.board .price{font:700 1rem var(--f-d)}
+.empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 16px;border:1px dashed var(--line);border-radius:22px;margin-top:14px;color:var(--mute)}
+.empty-state svg{width:86px;height:86px}
+.empty-state b{color:var(--ivory);font:700 1.1rem var(--f-d)}
+/* Lobby */
+.lobby-head h1{background:linear-gradient(180deg,var(--ivory) 30%,color-mix(in srgb,var(--ivory) 70%,var(--brass)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tile{transition:transform .2s cubic-bezier(.2,.9,.3,1.2),box-shadow .2s}
+.foot .linkbtn{opacity:.6}
+@media (prefers-reduced-motion:reduce){#shop-grid .item:hover{transform:none}}
+@media (max-width:480px){#shop-grid .list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#shop-grid .item{padding:11px;gap:8px;grid-template-areas:"sw sw" "info info" "price price" "btn btn"}#shop-grid .sw{height:62px;font-size:1.7rem}#shop-grid .item>button{width:100%}#shop-grid .info span{font-size:.82rem}}
 </style>
 </head>
 <body class="intro">
 
 <header class="top">
-  <span class="brand">Galactic Casino</span>
+  <span class="brand"><i class="cr" aria-hidden="true"></i>Galactic Casino</span>
   <nav>
     <button class="navlink on" id="menu-btn" data-nav="lobby" onclick="navigateTo('lobby')">Lobby</button>
     <button class="navlink" id="shop-btn" data-nav="shop-page" onclick="navigateTo('shop-page')">Boutique</button>
@@ -585,7 +706,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Crash</h2>
     <p class="rule">Le multiplicateur monte jusqu'au crash. Encaisse avant pour garder tes gains.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="crash-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('crash',.5)">½</button><button class="qb" onclick="Bet.mul('crash',2)">×2</button><button class="qb" onclick="Bet.max(\'crash\')">Max</button></div>
+      <div class="bet"><input type="number" id="crash-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('crash',.5)">½</button><button class="qb" onclick="Bet.mul('crash',2)">×2</button><button class="qb" onclick="Bet.max('crash')">Max</button></div>
     </label>
     <label class="field">Encaissement auto à (x), facultatif
       <input type="number" id="crash-auto" placeholder="ex. 2.00" min="1.01" step="0.01">
@@ -605,7 +726,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Mines</h2>
     <p class="rule">Révèle des diamants, évite les bombes. Plus il y a de mines, plus la cote grimpe vite.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="mines-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('mines',.5)">½</button><button class="qb" onclick="Bet.mul('mines',2)">×2</button><button class="qb" onclick="Bet.max(\'mines\')">Max</button></div>
+      <div class="bet"><input type="number" id="mines-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('mines',.5)">½</button><button class="qb" onclick="Bet.mul('mines',2)">×2</button><button class="qb" onclick="Bet.max('mines')">Max</button></div>
     </label>
     <label class="field">Grille <select id="mines-size" onchange="Mines.resize()"><option value="16" selected>4 × 4 (16 cases)</option><option value="25">5 × 5 (25 cases)</option></select></label>
     <label class="field">Nombre de mines <select id="mines-count"></select></label>
@@ -624,7 +745,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Canyon</h2>
     <p class="rule">Esquive les rochers, les comètes (une flèche rouge les annonce) et les murs à brèche. Chaque orbe doré ajoute 0.10x, la cote monte avec le temps, mais tout accélère. Une collision fait perdre la mise. Sur téléphone, relâcher le doigt encaisse.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="canyon-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('canyon',.5)">½</button><button class="qb" onclick="Bet.mul('canyon',2)">×2</button><button class="qb" onclick="Bet.max(\'canyon\')">Max</button></div>
+      <div class="bet"><input type="number" id="canyon-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('canyon',.5)">½</button><button class="qb" onclick="Bet.mul('canyon',2)">×2</button><button class="qb" onclick="Bet.max('canyon')">Max</button></div>
     </label>
     <div class="bar"><button id="canyon-start" class="btn play" onclick="Canyon.start()">Voler</button>
     <button id="canyon-cash" class="btn cash" onclick="Canyon.cash()">Éjection</button></div>
@@ -641,7 +762,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Pile ou face</h2>
     <p class="rule">Choisis un côté. Bonne réponse : ta mise presque doublée.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="coin-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('coin',.5)">½</button><button class="qb" onclick="Bet.mul('coin',2)">×2</button><button class="qb" onclick="Bet.max(\'coin\')">Max</button></div>
+      <div class="bet"><input type="number" id="coin-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('coin',.5)">½</button><button class="qb" onclick="Bet.mul('coin',2)">×2</button><button class="qb" onclick="Bet.max('coin')">Max</button></div>
     </label>
     <div class="bar"><div class="pair">
       <button class="btn play" onclick="Coin.play('Pile')">Pile</button>
@@ -660,7 +781,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Dés</h2>
     <p class="rule">Un dé de 1 à 100. Un seuil bas est plus risqué et paie plus.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="dice-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('dice',.5)">½</button><button class="qb" onclick="Bet.mul('dice',2)">×2</button><button class="qb" onclick="Bet.max(\'dice\')">Max</button></div>
+      <div class="bet"><input type="number" id="dice-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('dice',.5)">½</button><button class="qb" onclick="Bet.mul('dice',2)">×2</button><button class="qb" onclick="Bet.max('dice')">Max</button></div>
     </label>
     <label class="field">Seuil : sous <b id="dice-x" style="color:var(--ivory)">50</b>
       <input type="range" id="dice-slider" min="2" max="95" value="50" oninput="Dice.upd()">
@@ -683,7 +804,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Plinko</h2>
     <p class="rule">La bille rebondit sur 8 rangées de clous. Les bords paient le plus, le centre le moins.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="plinko-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('plinko',.5)">½</button><button class="qb" onclick="Bet.mul('plinko',2)">×2</button><button class="qb" onclick="Bet.max(\'plinko\')">Max</button></div>
+      <div class="bet"><input type="number" id="plinko-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('plinko',.5)">½</button><button class="qb" onclick="Bet.mul('plinko',2)">×2</button><button class="qb" onclick="Bet.max('plinko')">Max</button></div>
     </label>
     <label class="field">Risque
       <select id="plinko-risk" onchange="Plinko.setup()"><option value="0">Faible</option><option value="1" selected>Moyen</option><option value="2">Élevé</option></select>
@@ -706,7 +827,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Roue</h2>
     <p class="rule">Vingt cases, une seule pointe. Plus le risque est élevé, plus les cases vides sont nombreuses et les gains grands.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="wheel-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('wheel',.5)">½</button><button class="qb" onclick="Bet.mul('wheel',2)">×2</button><button class="qb" onclick="Bet.max(\'wheel\')">Max</button></div>
+      <div class="bet"><input type="number" id="wheel-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('wheel',.5)">½</button><button class="qb" onclick="Bet.mul('wheel',2)">×2</button><button class="qb" onclick="Bet.max('wheel')">Max</button></div>
     </label>
     <label class="field">Risque
       <select id="wheel-risk" onchange="Wheel.draw()"><option value="0">Prudent</option><option value="1" selected>Équilibré</option><option value="2">Audacieux</option></select>
@@ -729,7 +850,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Hi-Lo</h2>
     <p class="rule">Devine si la prochaine carte est plus haute ou plus basse (l'as est la plus basse, le roi la plus haute). Une égalité fait perdre. Enchaîne les bonnes réponses, encaisse quand tu veux.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="hilo-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('hilo',.5)">½</button><button class="qb" onclick="Bet.mul('hilo',2)">×2</button><button class="qb" onclick="Bet.max(\'hilo\')">Max</button></div>
+      <div class="bet"><input type="number" id="hilo-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('hilo',.5)">½</button><button class="qb" onclick="Bet.mul('hilo',2)">×2</button><button class="qb" onclick="Bet.max('hilo')">Max</button></div>
     </label>
     <div class="bar"><button id="hilo-start" class="btn play" onclick="HiLo.start()">Distribuer</button>
     <div class="acts" id="hilo-acts">
@@ -752,7 +873,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Machine à sous</h2>
     <p class="rule">Trois rouleaux. Trois symboles identiques paient la cote du tableau, et deux cerises remboursent déjà un peu plus que ta mise.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="slots-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('slots',.5)">½</button><button class="qb" onclick="Bet.mul('slots',2)">×2</button><button class="qb" onclick="Bet.max(\'slots\')">Max</button></div>
+      <div class="bet"><input type="number" id="slots-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('slots',.5)">½</button><button class="qb" onclick="Bet.mul('slots',2)">×2</button><button class="qb" onclick="Bet.max('slots')">Max</button></div>
     </label>
     <div class="field">Mode auto
       <div class="auto-row"><select id="slots-auto-n" aria-label="Nombre de parties automatiques"><option value="10">10 parties</option><option value="25">25 parties</option><option value="50">50 parties</option><option value="100">100 parties</option></select><button class="qb" onclick="Auto.start('slots')">Lancer en auto</button></div>
@@ -773,7 +894,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Keno</h2>
     <p class="rule">Choisis de 1 à 5 numéros parmi 20. Le tirage en révèle 8. Plus tu en trouves, plus tu gagnes.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="keno-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('keno',.5)">½</button><button class="qb" onclick="Bet.mul('keno',2)">×2</button><button class="qb" onclick="Bet.max(\'keno\')">Max</button></div>
+      <div class="bet"><input type="number" id="keno-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('keno',.5)">½</button><button class="qb" onclick="Bet.mul('keno',2)">×2</button><button class="qb" onclick="Bet.max('keno')">Max</button></div>
     </label>
     <button class="btn ghost" onclick="Keno.random()">Choisir 5 numéros au hasard</button>
     <div class="bar"><button class="btn play" onclick="Keno.play()">Lancer le tirage</button></div>
@@ -790,7 +911,7 @@ button,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <h2>Tour</h2>
     <p class="rule">À chaque étage, choisis une case. Un piège te fait tout perdre, une case sûre te fait monter. Encaisse quand tu veux.</p>
     <label class="field">Mise (min. 10)
-      <div class="bet"><input type="number" id="tower-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('tower',.5)">½</button><button class="qb" onclick="Bet.mul('tower',2)">×2</button><button class="qb" onclick="Bet.max(\'tower\')">Max</button></div>
+      <div class="bet"><input type="number" id="tower-bet" value="10" min="10" step="1"><button class="qb" onclick="Bet.mul('tower',.5)">½</button><button class="qb" onclick="Bet.mul('tower',2)">×2</button><button class="qb" onclick="Bet.max('tower')">Max</button></div>
     </label>
     <label class="field">Difficulté
       <select id="tower-diff" onchange="Tower.build(false)"><option value="0">Facile : 4 cases, 1 piège</option><option value="1" selected>Normal : 3 cases, 1 piège</option><option value="2">Difficile : 2 cases, 1 piège</option><option value="3">Extrême : 3 cases, 2 pièges</option></select>
@@ -996,7 +1117,7 @@ const Shop={own:['th-base','b-none','sh-base','fx-none','fx-spark','snd-classic'
  boost(){return this.own.includes('boost')?1.05:1},
  render(){
   const groups=[['theme','Thèmes'],['badge','Badges'],['ship','Vaisseaux pour Canyon'],['fx','Animations de victoire'],['snd','Sons'],['boost','Avantage']];
-  $('#shop-grid').innerHTML=groups.map(([t,title])=>`<h3 class="grp">${title}</h3><ul class="list">`+
+  $('#shop-grid').innerHTML=`<nav class="chips" aria-label="Rayons de la boutique">${groups.map(([t,title])=>`<button onclick="document.getElementById('grp-${t}').scrollIntoView({behavior:'smooth'})">${title}</button>`).join('')}</nav>`+groups.map(([t,title])=>`<h3 class="grp" id="grp-${t}">${title}</h3><ul class="list">`+
    ITEMS.filter(i=>i.t===t).map(i=>{
     const has=this.own.includes(i.id),on=['theme','badge','ship','fx','snd'].includes(i.t)&&this[i.t]===i.v;
     const sw=i.sw?`<span class="sw">${i.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`:`<span class="sw txt">${i.ic}</span>`;
@@ -1004,7 +1125,7 @@ const Shop={own:['th-base','b-none','sh-base','fx-none','fx-spark','snd-classic'
     const dis=has&&(on||i.t==='boost');
     if(i.rare&&!has){const a=ACH.find(x=>x.id===i.rare);return `<li class="item rare">${sw}<div class="info"><b>${i.n} <small>(rare)</small></b><span>${i.d}</span></div><span class="price">Débloqué par le succès « ${a.n} »</span><button class="mini" disabled>Verrouillé</button></li>`}
     const price=has?'':`<span class="price">${i.p}${CR}</span>`;
-    return `<li class="item">${sw}<div class="info"><b>${i.n}</b><span>${i.d}</span></div>${price}<button class="mini" ${dis?'disabled':''} onclick="Shop.act('${i.id}')">${lbl}</button></li>`}).join('')+`</ul>`).join('');
+    return `<li class="item ${on||(i.t==='boost'&&has)?'equipped':''}">${sw}<div class="info"><b>${i.n}</b><span>${i.d}</span></div>${price}<button class="mini" ${dis?'disabled':''} onclick="Shop.act('${i.id}')">${lbl}</button></li>`}).join('')+`</ul>`).join('');
  },
  act(id){
   const i=ITEMS.find(x=>x.id===id);
@@ -1097,7 +1218,7 @@ const Stats={d:{n:0,w:0,best:0,net:0,h:[]},
  }
 };
 function settle(game,bet,pay){Stats.record(game,bet,pay);pay>bet?Snd.win():Snd.lose();Prog.round(game,bet,pay);Auto.after(game);if(pay>=bet*2)Fx.play(pay>=bet*10);try{navigator.vibrate&&navigator.vibrate(pay>bet?[25,35,25]:70)}catch(e){}}
-function lockNav(on){document.querySelectorAll('.navlink[data-nav]').forEach(b=>b.disabled=on)}
+function lockNav(on){document.querySelectorAll('.navlink[data-nav],.rail .back').forEach(b=>b.disabled=on)}
 
 /* ---------- Bonus quotidien ---------- */
 const Daily={KEY:'gc_daily',COOL:20*3600*1000,AMT:100,
@@ -1140,7 +1261,7 @@ const Bet={mul(g,f){
  if(Bank.bal>=MIN_BET)v=Math.min(v,Math.floor(Bank.bal));
  i.value=v;if(g==='roul')Roul.upd();
 },
-max(g){const i=$(`#${g}-bet`);if(i.disabled)return;i.value=Math.max(MIN_BET,Math.floor(Bank.bal));if(g==='roul')Roul.upd()}};
+max(g){const i=$(`#${g}-bet`);if(i.disabled)return;i.value=Math.max(MIN_BET,Math.floor(Bank.bal*100)/100);if(g==='roul')Roul.upd()}};
 // Une mise sous le minimum est remontée à 10 dès qu'on quitte le champ
 document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('.bet input')){const v=parseFloat(t.value);if(!(v>=MIN_BET))t.value=MIN_BET}});
 // Raccourcis : Entrée dans le champ de mise, ou Espace, lance l'action principale du jeu affiché
@@ -1907,18 +2028,21 @@ const Race={pick:0,pos:[0,0,0,0,0],win:-1,raf:0,
    ========================================================== */
 const GAMES=[['Crash','crash-page'],['Mines','mines-page'],['Canyon','canyon-page'],['Pile ou face','coin-page'],['Dés','dice-page'],['Plinko','plinko-page'],['Roue','wheel-page'],['Hi-Lo','hilo-page'],['Machine à sous','slots-page'],['Keno','keno-page'],['Tour','tower-page'],['Blackjack','bj-page'],['Roulette','roul-page'],['Course','race-page']];
 
+const TROPHY='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8h24v14a12 12 0 0 1-24 0Z" fill="#f2b84b"/><path d="M20 12H10v4a10 10 0 0 0 10 10M44 12h10v4a10 10 0 0 1-10 10" fill="none" stroke="#f2b84b" stroke-width="4"/><path d="M28 34h8v10h-8z" fill="#c98f2a"/><rect x="20" y="44" width="24" height="8" rx="3" fill="#f2b84b"/><path d="M26 14l2 4" stroke="#fff6d6" stroke-width="3" stroke-linecap="round"/></svg>';
+const emptyState=(t,d)=>`<li class="empty-state">${TROPHY}<b>${t}</b><span>${d}</span></li>`;
 const Board={sort:'win',
  queue(){},
  async load(sort){
   if(sort)this.sort=sort;
   document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.s===this.sort)));
   const note=$('#board-note'),list=$('#board-list'),TA=window.TimAccount;
-  if(!TA||!TA.rpc){list.innerHTML='';note.textContent="Le classement n'est disponible que sur la version en ligne du jeu, avec ton compte Tim-dev.";return}
+  if(!TA||!TA.rpc){note.textContent='';list.innerHTML=emptyState('Classement en ligne','Il apparaît sur la version en ligne du jeu, quand tu es connecté avec ton compte Tim-dev.');return}
   note.textContent='Chargement du classement…';
   let r;try{r=await TA.rpc('galactic_leaderboard',{p_sort:this.sort,p_limit:20})}catch(e){r={ok:false,status:0}}
-  if(!r.ok){list.innerHTML='';note.textContent=r.status===404?"Le classement n'est pas encore activé sur le serveur.":'Classement indisponible pour l\'instant. Vérifie ta connexion.';return}
+  if(!r.ok){note.textContent='';list.innerHTML=r.status===404?emptyState("Le classement n'est pas encore activé","Il faut ajouter la fonction de classement sur le serveur du site Tim-dev."):emptyState('Classement indisponible','Vérifie ta connexion, puis reviens sur cette page.');return}
   const rows=r.j||[],me=TA.session&&TA.session();
-  note.textContent=(me?'':'Tu joues en invité : connecte-toi sur Tim-dev pour apparaître dans le classement. ')+(rows.length?'':'Personne dans le classement pour l\'instant.');
+  note.textContent=me?'':'Tu joues en invité : connecte-toi sur Tim-dev pour apparaître dans le classement.';
+  if(!rows.length){list.innerHTML=emptyState('Personne pour l\'instant','Joue une manche connecté à ton compte Tim-dev pour ouvrir le classement.');return}
   const val=x=>this.sort==='mult'?`x${fm(+x.meilleur_mult)}`:this.sort==='level'?`Niveau ${x.niveau}`:this.sort==='ach'?`${x.succes} succès`:`+${(+x.meilleur_gain).toFixed(2)}${CR}`;
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   list.innerHTML=rows.map(x=>`<li class="item ${x.moi?'me':''}"><span class="rank">${x.rang}</span><div class="info"><b>${esc(x.pseudo)}${x.moi?' (toi)':''}</b><span>Niveau ${x.niveau}, ${x.succes} succès</span></div><span class="price">${val(x)}</span></li>`).join('');
@@ -2080,7 +2204,7 @@ const Prog={d:{xp:0,lvl:1,ach:[],streak:0,played:[],recent:{},rounds:0,bestMult:
  },
  html(){
   const d=this.d,need=this.need(d.lvl);
-  return`<div class="lvl-card"><div class="lvl-num">${d.lvl}</div><div class="lvl-info"><b>Niveau ${d.lvl}</b><div class="bar-xp big"><i style="width:${Math.round(d.xp/need*100)}%"></i></div><small>${Math.floor(d.xp)} / ${need} XP. Chaque crédit misé rapporte 1 XP. Le niveau ${d.lvl+1} rapporte ${25*(d.lvl+1)} crédits.</small></div></div>`;
+  return`<div class="lvl-card"><div class="lvl-num" style="--p:${Math.round(d.xp/need*100)}%"><span>${d.lvl}</span></div><div class="lvl-info"><b>Niveau ${d.lvl}</b><div class="bar-xp lg"><i style="width:${Math.round(d.xp/need*100)}%"></i></div><small>${Math.floor(d.xp)} / ${need} XP. Chaque crédit misé rapporte 1 XP. Le niveau ${d.lvl+1} rapporte ${25*(d.lvl+1)} crédits.</small></div></div>`;
  }
 };
 
@@ -2164,7 +2288,9 @@ const Admin={ok:false,fails:0,until:0,
 };
 
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
-Shop.load();Bank.load();Snd.load();Stats.load();Prog.load();Quests.load();Strip.init();BJ.reset();Roul.build();Race.build();Canyon.loadBest();Lobby.render();Daily.render();setInterval(()=>Daily.render(),30000);document.querySelectorAll('.game:not(#coin-page) .rail .bar').forEach(b=>b.insertAdjacentHTML('afterend','<p class="keyhint">Raccourci : Espace pour jouer</p>'));Crash.reset();Mines.build(false);Dice.upd();Plinko.setup();Wheel.draw();HiLo.reset();Slots.render();Keno.build();Tower.build(false);
+Shop.load();Bank.load();Snd.load();Stats.load();Prog.load();Quests.load();Strip.init();BJ.reset();Roul.build();Race.build();Canyon.loadBest();Lobby.render();Daily.render();setInterval(()=>Daily.render(),30000);document.querySelectorAll('.tile').forEach(t=>{const m=(t.getAttribute('onclick')||'').match(/'([a-z]+-page)'/),c=t.style.getPropertyValue('--c');const pg=m&&document.getElementById(m[1]);if(pg&&c){pg.style.setProperty('--gc',c.trim())}});
+document.querySelectorAll('.game .rail').forEach(r=>r.insertAdjacentHTML('afterbegin','<button class="back" onclick="navigateTo(\'lobby\')">← Tous les jeux</button>'));
+document.querySelectorAll('.game:not(#coin-page) .rail .bar').forEach(b=>b.insertAdjacentHTML('afterend','<p class="keyhint">Raccourci : Espace pour jouer</p>'));Crash.reset();Mines.build(false);Dice.upd();Plinko.setup();Wheel.draw();HiLo.reset();Slots.render();Keno.build();Tower.build(false);
 setTimeout(()=>document.body.classList.remove('intro'),1600);
 </script>
 </body>
