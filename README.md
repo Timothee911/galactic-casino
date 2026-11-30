@@ -33,4 +33,4 @@ Une page admin protégée par un code permet d'ajuster le solde et la boutique. 
 Ouvre simplement `index.html` dans ton navigateur, ou active GitHub Pages sur la branche `main`.
 
 ## Données
-Le solde et les achats sont sauvegardés dans le `localStorage` du navigateur.
+En invité, rien n'est conservé : tout repart de zéro au rafraîchissement. Connecté avec ton compte Tim-dev, le solde, les achats et les stats sont sauvegardés en ligne.
