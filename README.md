@@ -4,8 +4,8 @@ Petit casino en un seul fichier HTML, jouable dans le navigateur, avec des **cr�
 
 ## Jeux
 - 🚀 **Crash** : encaisse avant le crash, la courbe et le multiplicateur sont synchronisés
-- 💣 **Mines** : grille de 16 cases, de 1 à 10 mines
-- 🛸 **Canyon** : rochers, comètes annoncées par une flèche rouge et murs à brèche ; tout accélère avec la cote
+- 💣 **Mines** : grille 4×4 ou 5×5, jusqu'à 20 mines
+- 🛸 **Canyon** : rochers, comètes et murs à brèche ; sur téléphone, on pilote au doigt et relâcher encaisse
 - 🪙 **Pile ou face** : cote x1.94
 - 🎲 **Dés** : choisis ton seuil et ta cote
 - 🔵 **Plinko** : une bille, 8 rangées de clous, trois niveaux de risque
@@ -14,19 +14,24 @@ Petit casino en un seul fichier HTML, jouable dans le navigateur, avec des **cr�
 - 🎰 **Machine à sous** : trois rouleaux, jusqu'à x400
 - 🔢 **Keno** : 1 à 5 numéros, 8 tirés sur 20
 - 🗼 **Tour** : huit étages, quatre niveaux de difficulté
+- ♠️ **Blackjack** : le donneur reste à 17, blackjack payé 3 pour 2, double possible
+- 🎯 **Roulette** : européenne, plusieurs paris à la fois (pleins, couleurs, parité, moitiés, douzaines)
+- 🏁 **Course** : cinq vaisseaux, cinq cotes
 
-Mise minimum : **10 crédits** sur tous les jeux. Le bouton **Max** mise tout ton solde, et **Espace** (ou Entrée dans le champ de mise) lance la partie sur ordinateur.
+Mise minimum : **10 crédits**. **Max** mise tout le solde (avec confirmation), **Espace** ou Entrée lance la partie sur ordinateur. Plinko, Dés, Machine à sous et Roue ont un **mode auto** (10 à 100 parties, limite de perte en option). Chaque jeu affiche tes 10 dernières manches.
 
-Chaque nouveau jeu a un retour théorique d'environ 97 %, calculé à partir des vraies probabilités.
+## Progression
+- **Niveaux** : chaque crédit misé rapporte 1 XP, chaque niveau rapporte des crédits.
+- **19 succès**, dont certains débloquent des objets rares impossibles à acheter.
+- **3 défis du jour**, renouvelés chaque jour à minuit.
+- **Roue bonus du jour** : jusqu'à 1 000 crédits, une fois toutes les 20 h.
+- **Classement** des joueurs connectés avec un compte Tim-dev (plus gros gain, multiplicateur, niveau, succès).
 
 ## Boutique
-Thèmes, badges, vaisseaux pour Canyon et Boost VIP (+5 % de gains), achetables avec tes gains.
+Thèmes (dont Néon et Rétro), badges, vaisseaux pour Canyon, animations de victoire, sons (Arcade 8 bits, Cristal) et Boost VIP (+5 % de gains).
 
-## Et aussi
-- **Encaissement automatique** au Crash : choisis un multiplicateur et la manche encaisse toute seule
-- **Bonus quotidien** de 100 crédits, toutes les 20 heures
-- **Statistiques** : manches jouées, taux de victoire, meilleur gain, bilan net et 15 dernières manches
-- **Sons** générés dans le navigateur (aucun fichier), désactivables depuis l'en-tête
+## Appli installable
+Sur la version en ligne (GitHub Pages), le navigateur propose « Ajouter à l'écran d'accueil » : le casino s'ouvre alors en plein écran et marche hors ligne.
 
 ## Admin
 Une page admin protégée par un code permet d'ajuster le solde et la boutique. Le code est vérifié côté navigateur (hash SHA-256) : c'est pratique pour un jeu local, pas une vraie sécurité.
