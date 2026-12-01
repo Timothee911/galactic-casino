@@ -1182,7 +1182,7 @@ const Srv={on:false,ready:null,daily:0,skew:0,q:null,
   if(!r.ok){const m=(r.j&&(r.j.message||r.j.msg))||'';throw new Error(m?m.charAt(0).toUpperCase()+m.slice(1):r.status?'Erreur du serveur ('+r.status+')':'Serveur injoignable, réessaie')}
   return r.j;
  },
- err(e){Auto.stop('Arrêté');toast(esc(e&&e.message||'Erreur'),'lose')},
+ err(e){Auto.stop('Arrêté');toast(String(e&&e.message||'Erreur').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),'lose')},
  apply(w){
   if(!w)return;
   Bank.bal=+w.bal;Bank.save();
