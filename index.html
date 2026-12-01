@@ -538,7 +538,7 @@ input,select{background:rgba(0,0,0,.25);box-shadow:inset 0 2px 6px rgba(0,0,0,.2
   <div class="wallet">
     <button class="lvl" id="lvl-chip" onclick="navigateTo('stats-page')" aria-label="Ton niveau, voir le profil"></button>
     <span id="global-balance" aria-live="polite"></span>
-    <button class="mini" id="reload-btn" onclick="Bank.set(1000)" title="Disponible quand ton solde passe sous 10 crédits">Recharger</button>
+    <button class="mini" id="reload-btn" onclick="Bank.reload()" title="Disponible quand ton solde passe sous 10 crédits">Recharger</button>
   </div>
 </header>
 <div id="msg" role="status" aria-live="polite"></div>
@@ -1127,12 +1127,13 @@ const Shop={own:['th-base','b-none','sh-base','fx-none','fx-spark','snd-classic'
     const price=has?'':`<span class="price">${i.p}${CR}</span>`;
     return `<li class="item ${on||(i.t==='boost'&&has)?'equipped':''}">${sw}<div class="info"><b>${i.n}</b><span>${i.d}</span></div>${price}<button class="mini" ${dis?'disabled':''} onclick="Shop.act('${i.id}')">${lbl}</button></li>`}).join('')+`</ul>`).join('');
  },
- act(id){
+ async act(id){
   const i=ITEMS.find(x=>x.id===id);
   if(!this.own.includes(id)){
    if(i.rare)return;
-   if(!Bank.take(i.p))return toast('Solde insuffisant','lose');
-   this.own.push(id);toast(`Acheté : ${i.n}`,'win');
+   if(Srv.on){try{const j=await Srv.call('gc_buy',{p_item:id});Srv.apply(j.w)}catch(e){return Srv.err(e)}}
+   else{if(!Bank.take(i.p))return toast('Solde insuffisant','lose');this.own.push(id)}
+   toast(`Acheté : ${i.n}`,'win');
   }
   if(i.t==='theme')this.theme=i.v;
   if(i.t==='badge')this.badge=i.v;
@@ -1151,9 +1152,71 @@ const Bank={bal:1000,
   $('#global-balance').innerHTML=`${Shop.badge} ${this.bal.toFixed(2)}${CR}`.trim();
   $('#reload-btn').disabled=this.bal>=10||!!current;
  },
- set(v){this.bal=Math.max(0,Math.round(v*100)/100);this.save();this.render()},
- take(b){if(!(b>0)||b>this.bal)return false;this.set(this.bal-b);return true},
- pay(a){const p=Math.round(a*Shop.boost()*100)/100;this.set(this.bal+p);return p}
+ set(v){if(Srv.on)return;this.bal=Math.max(0,Math.round(v*100)/100);this.save();this.render()},
+ take(b){if(Srv.on)return false;if(!(b>0)||b>this.bal)return false;this.set(this.bal-b);return true},
+ pay(a){if(Srv.on)return 0;const p=Math.round(a*Shop.boost()*100)/100;this.set(this.bal+p);return p},
+ reload(){if(Srv.on)return Srv.reload();this.set(1000)}
+};
+
+/* ---------- Banque EN LIGNE (anti-triche) ----------
+   Connecté avec un compte Tim-dev : le serveur tire le hasard, vérifie les mises, paie les gains
+   et calcule XP, niveaux, succès et défis. Le jeu ne fait qu'afficher ce que le serveur répond.
+   En invité (rien n'est enregistré), le jeu tourne comme avant dans le navigateur. */
+const Srv={on:false,ready:null,daily:0,skew:0,q:null,
+ ta(){const T=window.TimAccount;return T&&T.rpc&&T.session&&T.session()?T:null},
+ async init(){
+  if(!this.ta())return;
+  this.on=true;
+  for(let k=0;k<3;k++){
+   let r;try{r=await this.ta().rpc('gc_state',{})}catch(e){r={ok:false,status:0}}
+   if(r.ok&&r.j&&r.j.w){this.apply(r.j.w);Lobby.render();return}
+   if(r.status===404||!this.ta()){this.on=false;return}       // serveur pas encore installé : mode local
+   await new Promise(ok=>setTimeout(ok,1500));
+  }
+  toast('Serveur du casino injoignable : recharge la page.','lose');
+ },
+ async call(fn,args){
+  if(this.ready)await this.ready;
+  const T=this.ta();if(!T){this.on=false;throw new Error('Tu as été déconnecté : recharge la page.')}
+  let r;try{r=await T.rpc(fn,args)}catch(e){r={ok:false,status:0}}
+  if(!r.ok){const m=(r.j&&(r.j.message||r.j.msg))||'';throw new Error(m?m.charAt(0).toUpperCase()+m.slice(1):r.status?'Erreur du serveur ('+r.status+')':'Serveur injoignable, réessaie')}
+  return r.j;
+ },
+ err(e){Auto.stop('Arrêté');toast(e&&e.message||'Erreur','lose')},
+ apply(w){
+  if(!w)return;
+  Bank.bal=+w.bal;Bank.save();
+  Object.assign(Prog.d,{xp:+w.xp,lvl:w.lvl,ach:w.ach||[],played:w.played||[],rounds:w.rounds,streak:w.streak,bestMult:+w.bestMult,bestWin:+w.bestWin});Prog.save();Prog.chip();
+  if(Array.isArray(w.own)){Shop.own=w.own;Shop.save();Shop.apply()}
+  this.daily=+w.daily||0;this.skew=(+w.now||Date.now())-Date.now();
+  if(w.q){this.q=w.q;Quests.d={day:Quests.today(),p:(w.q.p||[0,0,0]).map(Number),done:w.q.done||[0,0,0]};Quests.save()}
+  Bank.render();Daily.render();
+ },
+ // pendant l'animation, le solde affiché est celui d'après la mise (le gain arrive à la fin)
+ hold(sv){if(sv&&sv.w){Bank.bal=Math.round((sv.w.bal-(sv.pay||0))*100)/100;Bank.render()}},
+ paid(sv){this.apply(sv.w);this.events(sv.ev);return +sv.pay||0},
+ events(ev){(ev||[]).forEach(e=>{
+  if(e.t==='ach'){const a=ACH.find(x=>x.id===e.id);if(!a)return;const it=e.item&&ITEMS.find(i=>i.id===e.item);
+   Notif.show('Succès : '+a.n,[e.r?`+${e.r} crédits`:'',it?`objet rare débloqué : ${it.n}`:''].filter(Boolean).join(', ')||a.d,a.ic);Fx.play(true)}
+  else if(e.t==='lvl'){Notif.show(`Niveau ${e.lvl} atteint`,`Récompense : +${e.r} crédits`,'⬆');Fx.play(true)}
+  else if(e.t==='quest')Notif.show('Défi du jour réussi',`${e.d} : +${e.r} crédits`,'✅');
+ })},
+ // jeu en un coup : la manche est bloquée pendant la réponse du serveur
+ async play(g,game,bet,params){
+  current=g;lockNav(true);
+  try{const sv=await this.call('gc_play',{p_game:game,p_bet:bet,p_params:params||{}});this.hold(sv);return sv}
+  catch(e){this.err(e);return null}
+  finally{current=null;lockNav(false)}
+ },
+ async start(g,game,bet,params){
+  current=g;lockNav(true);
+  try{const sv=await this.call('gc_start',{p_game:game,p_bet:bet,p_params:params||{}});if(sv.w){Bank.bal=+sv.w.bal;Bank.render()}return sv}
+  catch(e){this.err(e);return null}
+  finally{current=null;lockNav(false)}
+ },
+ act(round,action,arg){return this.call('gc_act',{p_round:round,p_action:action,p_arg:arg||{}})},
+ over(g,j,cb){if(!j||!j.status)return false;cb&&cb();setRunning(g,false);this.apply(j.w);toast('Cette manche est déjà terminée sur le serveur.','lose');return true},
+ async reload(){try{const j=await this.call('gc_reload',{});this.apply(j.w);toast('Solde rechargé à 1 000','win')}catch(e){this.err(e)}}
 };
 window.addEventListener('storage',e=>{
  if(e.key==='gc_bal'&&e.newValue!==null){Bank.bal=+e.newValue;Bank.render()}
@@ -1222,7 +1285,7 @@ function lockNav(on){document.querySelectorAll('.navlink[data-nav],.rail .back')
 
 /* ---------- Bonus quotidien ---------- */
 const Daily={KEY:'gc_daily',COOL:20*3600*1000,AMT:100,
- last(){try{return +localStorage.getItem(this.KEY)||0}catch(e){return 0}},
+ last(){if(Srv.on)return Srv.daily?Srv.daily-Srv.skew:0;try{return +localStorage.getItem(this.KEY)||0}catch(e){return 0}},
  left(){return Math.max(0,this.last()+this.COOL-Date.now())},
  render(){
   const b=$('#daily-btn'),l=this.left();
@@ -1344,30 +1407,58 @@ const Crash={raf:0,t0:0,cp:1,bet:0,pts:[],cashed:0,cashPt:null,
  },
  reset(){this.pts=[];this.cashPt=null;this.render();this.num('1.00x',col('--ivory'));$('#crash-sub').textContent=''},
  num(t,c){const e=$('#crash-mult');e.textContent=t;e.style.color=c},
- start(){
-  if(current)return;const b=getBet('crash');if(!b||!Bank.take(b))return;
-  cancelAnimationFrame(this.raf);
-  this.bet=b;this.cashed=0;this.cashPt=null;this.pts=[];
-  const au=parseFloat($('#crash-auto').value);this.auto=au>1?au:0;
-  const r=Math.random();this.cp=Math.min(100,Math.max(1,Math.floor(HOUSE*100/(1-r))/100));
+ async start(){
+  if(current)return;const b=getBet('crash');if(!b)return;
+  const au=parseFloat($('#crash-auto').value),auto=au>1?au:0;
+  let sv=null;if(Srv.on){sv=await Srv.start('crash','crash',b,{auto});if(!sv)return}else if(!Bank.take(b))return;
+  cancelAnimationFrame(this.raf);clearInterval(this.poll);
+  this.bet=b;this.cashed=0;this.cashPt=null;this.pts=[];this.auto=auto;
+  this.round=sv?sv.round:null;this.pend=false;this.srvRes=null;
+  if(sv){this.cp=0;this.poll=setInterval(()=>this.peek(),400)}   // en ligne : on demande au serveur si la fusée a explosé
+  else{const r=Math.random();this.cp=Math.min(100,Math.max(1,Math.floor(HOUSE*100/(1-r))/100))}
   toast('');$('#crash-sub').textContent='';setRunning('crash',true);
   this.t0=performance.now();this.raf=requestAnimationFrame(t=>this.tick(t));
  },
  tick(now){
-  const s=(now-this.t0)/1000;let m=Math.exp(0.1*s);const crashed=m>=this.cp;if(crashed)m=this.cp;
+  const s=(now-this.t0)/1000;let m=Math.exp(0.1*s);const crashed=this.cp>0&&m>=this.cp;if(crashed)m=this.cp;
   this.pts.push({s,m,crashed});this.render();
-  if(!this.cashed&&this.auto&&this.auto<=m&&this.auto<this.cp)this.cash(this.auto);
+  if(!this.cashed&&!this.pend&&this.auto&&this.auto<=m&&(this.round?!this.cp:this.auto<this.cp))this.cash(this.auto);
   if(this.cashed){$('#crash-sub').textContent=`Encaissé à ${this.cashed.toFixed(2)}x. La courbe continue : ${m.toFixed(2)}x`}
   else this.num(m.toFixed(2)+'x',crashed?col('--loss'):col('--ivory'));
   if(crashed){
    this.raf=0;
    if(this.cashed)$('#crash-sub').textContent=`Encaissé à ${this.cashed.toFixed(2)}x. Le crash est arrivé à ${m.toFixed(2)}x.`;
-   else{$('#crash-sub').textContent='Crash';setRunning('crash',false);settle('Crash',this.bet,0);toast(`Crash à ${m.toFixed(2)}x : -${this.bet.toFixed(2)}${CR}`,'lose')}
+   else{$('#crash-sub').textContent='Crash';setRunning('crash',false);if(this.srvRes)Srv.paid(this.srvRes);this.srvRes=null;settle('Crash',this.bet,0);toast(`Crash à ${m.toFixed(2)}x : -${this.bet.toFixed(2)}${CR}`,'lose')}
   }else this.raf=requestAnimationFrame(t=>this.tick(t));
  },
- cash(at){
-  if(current!=='crash'||!this.pts.length)return;
+ async peek(){
+  if(!this.round||this.pend||this.cp)return;
+  let j;try{j=await Srv.act(this.round,'peek')}catch(e){return}
+  if(j&&(j.crashed||j.status)&&!this.cp)this.srvEnd(j);
+ },
+ srvEnd(j){   // le serveur annonce le crash (avec, peut-être, l'encaissement automatique)
+  clearInterval(this.poll);this.cp=+(j.cp||(j.res&&j.res.cp))||1;
+  if(this.cashed)return;
+  if(+j.cashed>0){
+   this.cashed=+j.cashed;const k=this.pts.findIndex(p=>p.m>=this.cashed);this.cashPt=k<0?this.pts.length-1:k;
+   const p=Srv.paid(j);setRunning('crash',false);settle('Crash',this.bet,p);this.num(this.cashed.toFixed(2)+'x',col('--win'));
+   toast(`Encaissé à ${this.cashed.toFixed(2)}x : +${(p-this.bet).toFixed(2)}${CR}`,'win');
+  }else this.srvRes=j.w?j:{w:null,ev:[],pay:0};
+ },
+ async cash(at){
+  if(current!=='crash'||!this.pts.length||this.cashed)return;
   const i=this.pts.length-1,m=at||this.pts[i].m;
+  if(this.round){
+   if(this.pend||this.cp)return;this.pend=true;
+   let j;try{j=await Srv.act(this.round,'cash',{m:Math.floor(m*100)/100})}catch(e){this.pend=false;return Srv.err(e)}
+   this.pend=false;
+   if(j.crashed||j.status)return this.srvEnd(j);          // trop tard : la fusée avait déjà explosé
+   clearInterval(this.poll);this.cp=+j.cp;this.cashed=+j.cashed;
+   const k=this.pts.findIndex(p=>p.m>=this.cashed);this.cashPt=k<0?this.pts.length-1:k;
+   const p=Srv.paid(j);setRunning('crash',false);settle('Crash',this.bet,p);
+   this.num(this.cashed.toFixed(2)+'x',col('--win'));this.render();
+   return toast(`Encaissé à ${this.cashed.toFixed(2)}x : +${(p-this.bet).toFixed(2)}${CR}`,'win');
+  }
   this.cashed=m;this.cashPt=i;
   const p=Bank.pay(this.bet*m);setRunning('crash',false);if(m>=5)Ach.unlock('crash5');settle('Crash',this.bet,p);
   this.num(m.toFixed(2)+'x',col('--win'));this.render();
@@ -1376,7 +1467,7 @@ const Crash={raf:0,t0:0,cp:1,bet:0,pts:[],cashed:0,cashPt:null,
 };
 
 /* ---------- MINES ---------- */
-const Mines={mines:[],picked:0,bet:0,on:false,n:4,N:16,
+const Mines={mines:[],picked:0,bet:0,on:false,n:4,N:16,round:null,pend:false,
  multAt(k){let x=HOUSE;for(let i=0;i<k;i++)x*=(this.N-i)/(this.N-this.n-i);return x},
  resize(){if(this.on)return;this.N=+$('#mines-size').value;const sel=$('#mines-count'),cur=+sel.value||4,max=this.N===25?20:10;sel.innerHTML='';for(let i=1;i<=max;i++){const o=document.createElement('option');o.value=i;o.textContent=i;if(i===Math.min(cur,max))o.selected=true;sel.appendChild(o)}$('#mines-grid').classList.toggle('g5',this.N===25);this.build(false)},
  build(active){
@@ -1384,30 +1475,55 @@ const Mines={mines:[],picked:0,bet:0,on:false,n:4,N:16,
   for(let i=0;i<this.N;i++){const c=document.createElement('button');c.className='cell';c.disabled=!active;c.setAttribute('aria-label','Case '+(i+1));if(active)c.onclick=()=>this.pick(i);g.appendChild(c)}
   $('#mines-mult').textContent='1.00x';
  },
- start(){
-  if(current)return;const b=getBet('mines');if(!b||!Bank.take(b))return;
-  this.bet=b;this.N=+$('#mines-size').value;this.n=+$('#mines-count').value;this.picked=0;this.on=true;
-  const a=Array.from({length:this.N},(_,i)=>i);
-  for(let i=this.N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  this.mines=a.slice(0,this.n);this.build(true);toast('');setRunning('mines',true);this.refresh();
+ async start(){
+  if(current)return;const b=getBet('mines');if(!b)return;
+  const N=+$('#mines-size').value,n=+$('#mines-count').value;
+  let sv=null;if(Srv.on){sv=await Srv.start('mines','mines',b,{N,n});if(!sv)return}else if(!Bank.take(b))return;
+  this.bet=b;this.N=N;this.n=n;this.picked=0;this.on=true;this.round=sv?sv.round:null;this.pend=false;this.mines=[];
+  if(!sv){const a=Array.from({length:this.N},(_,i)=>i);
+   for(let i=this.N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+   this.mines=a.slice(0,this.n)}
+  this.build(true);toast('');setRunning('mines',true);this.refresh();
  },
  refresh(){
   $('#mines-mult').textContent=this.multAt(this.picked).toFixed(2)+'x';
   const cb=$('#mines-cash');cb.disabled=this.picked===0;
   cb.innerHTML=this.picked?`Encaisser ${(this.bet*this.multAt(this.picked)).toFixed(2)}${CR}`:'Encaisser';
  },
- pick(i){
-  if(!this.on)return;const cells=document.querySelectorAll('.cell'),c=cells[i];
-  if(c.disabled)return;c.disabled=true;
-  if(this.mines.includes(i)){
-   this.on=false;c.textContent='💥';c.classList.add('boom');
-   this.mines.forEach(m=>{if(m!==i){cells[m].textContent='💣';cells[m].classList.add('ghost')}});
-   cells.forEach(x=>x.disabled=true);setRunning('mines',false);settle('Mines',this.bet,0);toast(`Boom ! -${this.bet.toFixed(2)}${CR}`,'lose');
-  }else{c.textContent='💎';c.classList.add('gem');this.picked++;Snd.tick(this.picked);this.refresh();if(this.picked===this.N-this.n)this.cash()}
+ boom(i,sv){
+  this.on=false;const cells=document.querySelectorAll('.cell');cells[i].textContent='💥';cells[i].classList.add('boom');
+  this.mines.forEach(m=>{if(m!==i){cells[m].textContent='💣';cells[m].classList.add('ghost')}});
+  cells.forEach(x=>x.disabled=true);setRunning('mines',false);if(sv)Srv.paid(sv);settle('Mines',this.bet,0);toast(`Boom ! -${this.bet.toFixed(2)}${CR}`,'lose');
  },
- cash(){
-  if(!this.on||this.picked<1)return;this.on=false;
-  if(this.multAt(this.picked)>=5)Ach.unlock('mines');const p=Bank.pay(this.bet*this.multAt(this.picked));
+ async pick(i){
+  if(!this.on||this.pend)return;const cells=document.querySelectorAll('.cell'),c=cells[i];
+  if(c.disabled)return;c.disabled=true;
+  if(this.round){
+   this.pend=true;let j;
+   try{j=await Srv.act(this.round,'pick',{i})}catch(e){this.pend=false;c.disabled=false;return Srv.err(e)}
+   this.pend=false;
+   if(Srv.over('mines',j,()=>{this.on=false}))return;
+   if(j.boom){this.mines=j.mines||[];return this.boom(i,j)}
+   c.textContent='💎';c.classList.add('gem');this.picked=j.picked;Snd.tick(this.picked);this.refresh();
+   if(j.cashed)this.end(j);
+   return;
+  }
+  if(this.mines.includes(i))return this.boom(i,null);
+  c.textContent='💎';c.classList.add('gem');this.picked++;Snd.tick(this.picked);this.refresh();if(this.picked===this.N-this.n)this.cash();
+ },
+ async cash(){
+  if(!this.on||this.picked<1||this.pend)return;
+  if(this.round){
+   this.pend=true;let j;try{j=await Srv.act(this.round,'cash')}catch(e){this.pend=false;return Srv.err(e)}this.pend=false;
+   if(Srv.over('mines',j,()=>{this.on=false}))return;
+   return this.end(j);
+  }
+  this.end(null);
+ },
+ end(sv){
+  this.on=false;if(sv)this.mines=sv.mines||this.mines;
+  if(!sv&&this.multAt(this.picked)>=5)Ach.unlock('mines');
+  const p=sv?Srv.paid(sv):Bank.pay(this.bet*this.multAt(this.picked));
   const cells=document.querySelectorAll('.cell');
   this.mines.forEach(m=>{if(!cells[m].textContent){cells[m].textContent='💣';cells[m].classList.add('ghost')}});
   cells.forEach(x=>x.disabled=true);setRunning('mines',false);settle('Mines',this.bet,p);toast(`Encaissé : +${(p-this.bet).toFixed(2)}${CR}`,'win');
@@ -1502,8 +1618,10 @@ const Canyon={raf:0,fx:0,last:0,score:1,x:300,tx:300,vx:0,obs:[],orbs:[],warns:[
   this.palette();this.seed();this.obs=[];this.orbs=[];this.warns=[];this.parts=[];this.shake=0;
   this.x=this.tx=CW/2;this.vx=0;this.draw();this.info();$('#canyon-mult').textContent='1.00x';
  },
- start(){
-  if(current)return;const b=getBet('canyon');if(!b||!Bank.take(b))return;
+ async start(){
+  if(current)return;const b=getBet('canyon');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.start('canyon','canyon',b,{});if(!sv)return}else if(!Bank.take(b))return;
+  this.round=sv?sv.round:null;
   cancelAnimationFrame(this.raf);cancelAnimationFrame(this.fx);this.fx=0;
   this.bet=b;this.score=1;this.got=0;this.vx=0;this.x=this.tx=CW/2;this.parts=[];this.shake=0;
   this.palette();this.seed();this.warns=[];this.wallT=0;
@@ -1562,7 +1680,9 @@ const Canyon={raf:0,fx:0,last:0,score:1,x:300,tx:300,vx:0,obs:[],orbs:[],warns:[
   this.stepParts(dt);
   $('#canyon-mult').textContent=this.score.toFixed(2)+'x';
   if(hit){
-   this.raf=0;setRunning('canyon',false);settle('Canyon',this.bet,0);this.end();this.boom();
+   this.raf=0;setRunning('canyon',false);
+   if(this.round){const rid=this.round;this.round=null;Srv.act(rid,'end',{crashed:true,orbs:this.got}).then(j=>Srv.paid(j)).catch(e=>Srv.err(e))}
+   settle('Canyon',this.bet,0);this.end();this.boom();
    toast(`Collision : -${this.bet.toFixed(2)}${CR}`,'lose');return;
   }
   this.draw();
@@ -1583,22 +1703,30 @@ const Canyon={raf:0,fx:0,last:0,score:1,x:300,tx:300,vx:0,obs:[],orbs:[],warns:[
   if(this.score>this.best){this.best=this.score;try{localStorage.setItem('gc_canyon_best',String(this.best))}catch(e){}}
   this.info();
  },
- cash(){
+ async cash(){
   if(!this.raf)return;cancelAnimationFrame(this.raf);this.raf=0;
+  if(this.round){   // jeu d'adresse : le serveur refuse une cote impossible pour la durée du vol
+   const rid=this.round;this.round=null;let j;
+   try{j=await Srv.act(rid,'end',{crashed:false,score:Math.floor(this.score*100)/100,orbs:this.got})}catch(e){setRunning('canyon',false);this.end();this.draw();return Srv.err(e)}
+   const p=Srv.paid(j),sc=+j.score||1;setRunning('canyon',false);settle('Canyon',this.bet,p);this.end();this.draw();
+   return toast(`Éjection à ${sc.toFixed(2)}x : +${(p-this.bet).toFixed(2)}${CR}`+(sc<this.score-0.01?' (cote limitée par le serveur)':''),'win');
+  }
   const p=Bank.pay(this.bet*this.score);setRunning('canyon',false);settle('Canyon',this.bet,p);this.end();this.draw();
   toast(`Éjection à ${this.score.toFixed(2)}x : +${(p-this.bet).toFixed(2)}${CR}`,'win');
  }
 };
 
 /* ---------- PILE OU FACE ---------- */
-const Coin={play(side){
- if(current)return;const b=getBet('coin');if(!b||!Bank.take(b))return;
+const Coin={async play(side){
+ if(current)return;const b=getBet('coin');if(!b)return;
+ let sv=null;if(Srv.on){sv=await Srv.play('coin','coin',b,{side});if(!sv)return}else if(!Bank.take(b))return;
  current='coin';lockNav(true);Bank.render();toast('');
  const f=$('#coin-face');f.firstElementChild.textContent='...';
  f.classList.remove('flip');void f.offsetWidth;f.classList.add('flip');Snd.flip();
  setTimeout(()=>{
-  const r=Math.random()<.5?'Pile':'Face';f.firstElementChild.textContent=r;
-  if(r===side){const p=Bank.pay(b*2*HOUSE);settle('Pile ou face',b,p);toast(`${r} : +${(p-b).toFixed(2)}${CR}`,'win')}
+  const r=sv?sv.res.r:Math.random()<.5?'Pile':'Face';f.firstElementChild.textContent=r;
+  if(sv&&r!==side)Srv.paid(sv);
+  if(r===side){const p=sv?Srv.paid(sv):Bank.pay(b*2*HOUSE);settle('Pile ou face',b,p);toast(`${r} : +${(p-b).toFixed(2)}${CR}`,'win')}
   else{settle('Pile ou face',b,0);toast(`${r} : -${b.toFixed(2)}${CR}`,'lose')}
   current=null;lockNav(false);Bank.render();
  },700);
@@ -1609,11 +1737,14 @@ const Dice={
  upd(){const x=+$('#dice-slider').value;$('#dice-x').textContent=x;
   $('#dice-mult').textContent=`x${(HOUSE*100/(x-1)).toFixed(2)}`;
  },
- play(){
-  if(current)return;const b=getBet('dice');if(!b||!Bank.take(b))return;
-  const x=+$('#dice-slider').value,roll=1+Math.floor(Math.random()*100),d=$('#dice-res');
+ async play(){
+  if(current)return;const b=getBet('dice');if(!b)return;
+  const x=+$('#dice-slider').value;
+  let sv=null;if(Srv.on){sv=await Srv.play('dice','dice',b,{x});if(!sv)return}else if(!Bank.take(b))return;
+  const roll=sv?sv.res.roll:1+Math.floor(Math.random()*100),d=$('#dice-res');
   d.textContent=roll;d.className='die';
-  if(roll<x){d.classList.add('win');const p=Bank.pay(b*HOUSE*100/(x-1));settle('Dés',b,p);toast(`${roll} sous ${x} : +${(p-b).toFixed(2)}${CR}`,'win')}
+  if(sv&&!(roll<x))Srv.paid(sv);
+  if(roll<x){d.classList.add('win');const p=sv?Srv.paid(sv):Bank.pay(b*HOUSE*100/(x-1));settle('Dés',b,p);toast(`${roll} sous ${x} : +${(p-b).toFixed(2)}${CR}`,'win')}
   else{d.classList.add('lose');settle('Dés',b,0);toast(`${roll} sur ${x} ou plus : -${b.toFixed(2)}${CR}`,'lose')}
  }
 };
@@ -1625,8 +1756,8 @@ function busy(g,on){
  document.querySelectorAll(`#${g}-page .rail .btn,#${g}-page .rail input,#${g}-page .rail select,#${g}-page .rail .qb`).forEach(e=>e.disabled=on);
  Bank.render();
 }
-function finish(game,bet,mult,label){
- const p=mult>0?Bank.pay(bet*mult):0;settle(game,bet,p);
+function finish(game,bet,mult,label,sv){
+ const p=sv?Srv.paid(sv):mult>0?Bank.pay(bet*mult):0;settle(game,bet,p);
  const net=Math.round((p-bet)*100)/100;
  toast(`${label} : ${net>=0?'+':''}${net.toFixed(2)}${CR}`,net>0?'win':'lose');
  return p;
@@ -1655,11 +1786,12 @@ const Plinko={dx:46,dy:44,cx:300,top:58,mults:[],lit:{},slot:-1,ball:null,raf:0,
   });
   if(this.ball){c.shadowColor='#fff';c.shadowBlur=12;c.fillStyle='#f4efe0';c.beginPath();c.arc(this.ball.x,this.ball.y,9,0,7);c.fill();c.shadowBlur=0}
  },
- drop(){
-  if(current)return;const b=getBet('plinko');if(!b||!Bank.take(b))return;
+ async drop(){
+  if(current)return;const b=getBet('plinko');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.play('plinko','plinko',b,{risk:+$('#plinko-risk').value});if(!sv)return}else if(!Bank.take(b))return;
   busy('plinko',true);toast('');this.slot=-1;this.lit={};
   const way=[{x:this.cx,y:12}];let r=0;
-  for(let i=0;i<8;i++){const d=Math.random()<.5?1:0,k=r+1;r+=d;way.push({x:this.cx+(2*r-(i+1))*this.dx/2,y:this.top+i*this.dy,i,k})}
+  for(let i=0;i<8;i++){const d=sv?sv.res.path[i]:Math.random()<.5?1:0,k=r+1;r+=d;way.push({x:this.cx+(2*r-(i+1))*this.dx/2,y:this.top+i*this.dy,i,k})}
   way.push({x:way[8].x,y:430});
   const D=135,T=D*9,t0=performance.now();let seen=0;
   const step=now=>{
@@ -1672,7 +1804,7 @@ const Plinko={dx:46,dy:44,cx:300,top:58,mults:[],lit:{},slot:-1,ball:null,raf:0,
    else{
     this.raf=0;this.ball=null;this.slot=r;this.draw();
     const m=this.mults[r];$('#plinko-mult').textContent=fm(m)+'x';$('#plinko-sub').textContent='';
-    finish('Plinko',b,m,`Case ${fm(m)}x`);busy('plinko',false);
+    finish('Plinko',b,m,`Case ${fm(m)}x`,sv);busy('plinko',false);
    }
   };
   this.raf=requestAnimationFrame(step);
@@ -1704,17 +1836,18 @@ const Wheel={rot:0,segs:[],
   c.fillStyle='#151c3d';c.beginPath();c.arc(0,0,26,0,7);c.fill();c.strokeStyle='#f2b84b';c.lineWidth=4;c.stroke();
   c.restore();
  },
- spin(){
-  if(current)return;const b=getBet('wheel');if(!b||!Bank.take(b))return;
+ async spin(){
+  if(current)return;const b=getBet('wheel');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.play('wheel','wheel',b,{risk:+$('#wheel-risk').value});if(!sv)return}else if(!Bank.take(b))return;
   busy('wheel',true);toast('');$('#wheel-mult').textContent='...';$('#wheel-sub').textContent='';
-  const i=Math.floor(Math.random()*20),target=((-(i+.5)*18+(Math.random()-.5)*10)%360+360)%360;
+  const i=sv?sv.res.i:Math.floor(Math.random()*20),target=((-(i+.5)*18+(Math.random()-.5)*10)%360+360)%360;
   this.rot=(Math.floor(this.rot/360)+6)*360+target;
   wCv.style.transform=`rotate(${this.rot}deg)`;
   const v=this.segs[i];
   for(let k=0;k<12;k++)Snd.tone(300+k*40,.05,'square',.03,k*.28);
   setTimeout(()=>{
    const m=v*HOUSE;$('#wheel-mult').textContent=v?fm(m)+'x':'0x';
-   finish('Roue',b,m,v?`Case ${fm(m)}x`:'Case vide');busy('wheel',false);
+   finish('Roue',b,m,v?`Case ${fm(m)}x`:'Case vide',sv);busy('wheel',false);
   },4150);
  }
 };
@@ -1722,7 +1855,7 @@ const Wheel={rot:0,segs:[],
 /* ---------- HI-LO : tirage avec remise, cote = 97 % / probabilité ---------- */
 const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const cardEl=(c,cls='')=>`<div class="pcard ${cls} ${c.s===1||c.s===2?'red':''}"><b>${RANKS[c.r-1]}</b><i>${SUITS[c.s]}</i></div>`;
-const HiLo={cur:null,hist:[],mult:1,wins:0,bet:0,on:false,
+const HiLo={cur:null,hist:[],mult:1,wins:0,bet:0,on:false,round:null,pend:false,
  pick(){return{r:1+Math.floor(Math.random()*13),s:Math.floor(Math.random()*4)}},
  p(d){const r=this.cur.r;return d>0?(13-r)/13:(r-1)/13},
  step(d){const p=this.p(d);return p>0?HOUSE/p:0},
@@ -1739,29 +1872,51 @@ const HiLo={cur:null,hist:[],mult:1,wins:0,bet:0,on:false,
    const cb=$('#hilo-cash');cb.disabled=this.wins===0;cb.innerHTML=this.wins?`Encaisser ${(this.bet*this.mult).toFixed(2)}${CR}`:'Encaisser';
   }
  },
- start(){
-  if(current)return;const b=getBet('hilo');if(!b||!Bank.take(b))return;
-  this.bet=b;this.mult=1;this.wins=0;this.hist=[];this.cur=this.pick();this.on=true;
+ async start(){
+  if(current)return;const b=getBet('hilo');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.start('hilo','hilo',b,{});if(!sv)return}else if(!Bank.take(b))return;
+  this.round=sv?sv.round:null;this.pend=false;
+  this.bet=b;this.mult=1;this.wins=0;this.hist=[];this.cur=sv?sv.pub.card:this.pick();this.on=true;
   toast('');$('#hilo-sub').textContent='Plus haut ou plus bas ?';setRunning('hilo',true);this.render(true);
  },
- guess(d){
-  if(!this.on)return;const st=this.step(d);if(!st)return;
-  const old=this.cur,nx=this.pick();this.hist.push(old);this.cur=nx;
-  const win=d>0?nx.r>old.r:nx.r<old.r;
+ async guess(d){
+  if(!this.on||this.pend)return;const st=this.step(d);if(!st)return;
+  const old=this.cur;let nx,win,sv=null;
+  if(this.round){
+   this.pend=true;try{sv=await Srv.act(this.round,'guess',{d})}catch(e){this.pend=false;return Srv.err(e)}this.pend=false;
+   if(Srv.over('hilo',sv,()=>{this.on=false;this.render()}))return;
+   nx=sv.card;win=!!sv.win;
+  }else{nx=this.pick();win=d>0?nx.r>old.r:nx.r<old.r}
+  this.hist.push(old);this.cur=nx;
   if(win){
-   this.mult*=st;this.wins++;Snd.tick(this.wins);this.render(true);if(this.wins>=5)Ach.unlock('hilo5');
-   if(this.mult>=500)this.cash();
+   if(sv){this.mult=+sv.mult;this.wins=sv.wins;if(!sv.cashed){Srv.apply(sv.w);Srv.events(sv.ev)}}
+   else{this.mult*=st;this.wins++}
+   Snd.tick(this.wins);this.render(true);if(this.wins>=5)Ach.unlock('hilo5');
+   if(sv?sv.cashed:this.mult>=500)this.cash(sv);
   }else{
    this.on=false;this.render(true);setRunning('hilo',false);
-   settle('Hi-Lo',this.bet,0);
+   if(sv)Srv.paid(sv);settle('Hi-Lo',this.bet,0);
    $('#hilo-sub').textContent=nx.r===old.r?'Égalité : perdu':'Raté';
    toast(`${RANKS[nx.r-1]} : -${this.bet.toFixed(2)}${CR}`,'lose');
   }
  },
- skip(){if(!this.on)return;this.hist.push(this.cur);this.cur=this.pick();this.render(true)},
- cash(){
-  if(!this.on||this.wins<1)return;this.on=false;
-  const p=Bank.pay(this.bet*this.mult);this.render();setRunning('hilo',false);settle('Hi-Lo',this.bet,p);
+ async skip(){
+  if(!this.on||this.pend)return;
+  if(this.round){
+   this.pend=true;let j;try{j=await Srv.act(this.round,'skip')}catch(e){this.pend=false;return Srv.err(e)}this.pend=false;
+   if(Srv.over('hilo',j,()=>{this.on=false;this.render()}))return;
+   this.hist.push(this.cur);this.cur=j.card;return this.render(true);
+  }
+  this.hist.push(this.cur);this.cur=this.pick();this.render(true);
+ },
+ async cash(sv){
+  if(!this.on||this.wins<1||this.pend)return;
+  if(this.round&&!(sv&&sv.cashed)){
+   this.pend=true;try{sv=await Srv.act(this.round,'cash')}catch(e){this.pend=false;return Srv.err(e)}this.pend=false;
+   if(Srv.over('hilo',sv,()=>{this.on=false;this.render()}))return;
+  }
+  this.on=false;
+  const p=this.round?Srv.paid(sv):Bank.pay(this.bet*this.mult);this.render();setRunning('hilo',false);settle('Hi-Lo',this.bet,p);
   $('#hilo-sub').textContent=`Encaissé à ${this.mult.toFixed(2)}x`;
   toast(`Encaissé : +${(p-this.bet).toFixed(2)}${CR}`,'win');
  }
@@ -1774,10 +1929,11 @@ const SL={w:{c:8,l:6,b:4,s:3,d:2,7:1},pay:{c:6,l:10,b:24,s:50,d:110,7:400},two:1
  mult(a){if(a[0]===a[1]&&a[1]===a[2])return this.pay[a[0]];return a.filter(x=>x==='c').length===2?this.two:0}};
 const Slots={
  render(){$('#slots-pay').innerHTML=Object.keys(SL.pay).reverse().map(k=>`<div><span>${SL.face[k].repeat(3)}</span><b>x${SL.pay[k]}</b></div>`).join('')+`<div><span>🍒🍒 + autre</span><b>x${SL.two}</b></div>`},
- play(){
-  if(current)return;const b=getBet('slots');if(!b||!Bank.take(b))return;
+ async play(){
+  if(current)return;const b=getBet('slots');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.play('slots','slots',b,{});if(!sv)return}else if(!Bank.take(b))return;
   busy('slots',true);toast('');$('#slots-mult').textContent='...';
-  const reels=[0,1,2].map(i=>$('#reel'+i)),res=[SL.pick(),SL.pick(),SL.pick()],spinning=[true,true,true];
+  const reels=[0,1,2].map(i=>$('#reel'+i)),res=sv?sv.res.reels:[SL.pick(),SL.pick(),SL.pick()],spinning=[true,true,true];
   reels.forEach(r=>{r.classList.remove('win');r.classList.add('spin')});
   const iv=setInterval(()=>reels.forEach((r,i)=>{if(spinning[i])r.innerHTML=SL.face[SL.pick()]}),70);
   [700,1150,1600].forEach((t,i)=>setTimeout(()=>{
@@ -1786,7 +1942,7 @@ const Slots={
     clearInterval(iv);const m=SL.mult(res);if(res.every(x=>x==='7'))Ach.unlock('jackpot');
     $('#slots-mult').textContent=m?'x'+m:'0x';
     if(m)reels.forEach((r,j)=>{if(res[0]===res[1]&&res[1]===res[2]||res[j]==='c')r.classList.add('win')});
-    finish('Machine à sous',b,m,m?`x${m}`:'Perdu');busy('slots',false);
+    finish('Machine à sous',b,m,m?`x${m}`:'Perdu',sv);busy('slots',false);
    }
   },t));
  }
@@ -1818,17 +1974,18 @@ const Keno={picks:new Set(),
   toast('');this.upd();
  },
  random(){if(current)return;this.picks=new Set(shuffle(Array.from({length:20},(_,i)=>i)).slice(0,5));toast('');this.upd()},
- play(){
+ async play(){
   if(current)return;if(!this.picks.size)return toast('Choisis au moins un numéro','lose');
-  const b=getBet('keno');if(!b||!Bank.take(b))return;
+  const b=getBet('keno');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.play('keno','keno',b,{picks:[...this.picks]});if(!sv)return}else if(!Bank.take(b))return;
   busy('keno',true);toast('');this.cells().forEach(c=>{c.disabled=true;c.classList.remove('drawn','hit')});
-  const draw=shuffle(Array.from({length:20},(_,i)=>i)).slice(0,8),n=this.picks.size;let hits=0;
+  const draw=sv?sv.res.draw:shuffle(Array.from({length:20},(_,i)=>i)).slice(0,8),n=this.picks.size;let hits=0;
   draw.forEach((d,j)=>setTimeout(()=>{
    const c=this.cells()[d],h=this.picks.has(d);c.classList.add('drawn');if(h){c.classList.add('hit');hits++;Snd.tick(hits+4)}else Snd.tick(0);
    $('#keno-mult').textContent=`${hits} bon${hits>1?'s':''}`;
    if(j===7){
     const m=this.tab(n)[hits]||0;if(n===5&&hits===5)Ach.unlock('keno');$('#keno-mult').textContent=m?`${hits} bon${hits>1?'s':''} : x${fm(m)}`:`${hits} bon${hits>1?'s':''}`;
-    finish('Keno',b,m,m?`x${fm(m)}`:`${hits} bon${hits>1?'s':''}`);busy('keno',false);this.cells().forEach(x=>x.disabled=false);
+    finish('Keno',b,m,m?`x${fm(m)}`:`${hits} bon${hits>1?'s':''}`,sv);busy('keno',false);this.cells().forEach(x=>x.disabled=false);
    }
   },j*170+200));
  }
@@ -1836,7 +1993,7 @@ const Keno={picks:new Set(),
 
 /* ---------- TOUR : 8 étages, un piège (ou deux) par étage ---------- */
 const TW=[{n:4,t:1},{n:3,t:1},{n:2,t:1},{n:3,t:2}],FLOORS=8;
-const Tower={floor:0,traps:[],bet:0,on:false,
+const Tower={floor:0,traps:[],bet:0,on:false,round:null,pend:false,
  d(){return TW[+$('#tower-diff').value]},
  multAt(k){const d=this.d();return HOUSE*Math.pow(d.n/(d.n-d.t),k)},
  build(active){
@@ -1850,32 +2007,51 @@ const Tower={floor:0,traps:[],bet:0,on:false,
   this.rows().forEach(r=>{const f=+r.dataset.f;r.classList.toggle('cur',this.on&&f===this.floor);r.querySelectorAll('.tw-t').forEach(b=>{if(!b.classList.contains('safe')&&!b.classList.contains('trap'))b.disabled=!(this.on&&f===this.floor)})});
   const cb=$('#tower-cash');cb.disabled=this.floor===0;cb.innerHTML=this.floor?`Encaisser ${(this.bet*this.multAt(this.floor)).toFixed(2)}${CR}`:'Encaisser';
  },
- start(){
-  if(current)return;const b=getBet('tower');if(!b||!Bank.take(b))return;
-  const d=this.d();this.bet=b;this.floor=0;
-  this.traps=Array.from({length:FLOORS},()=>new Set(shuffle(Array.from({length:d.n},(_,i)=>i)).slice(0,d.t)));
+ async start(){
+  if(current)return;const b=getBet('tower');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.start('tower','tower',b,{diff:+$('#tower-diff').value});if(!sv)return}else if(!Bank.take(b))return;
+  const d=this.d();this.bet=b;this.floor=0;this.round=sv?sv.round:null;this.pend=false;
+  this.traps=sv?[]:Array.from({length:FLOORS},()=>new Set(shuffle(Array.from({length:d.n},(_,i)=>i)).slice(0,d.t)));
   toast('');setRunning('tower',true);this.on=true;this.build(true);
   $('#tower-sub').textContent='Choisis une case au premier étage';
  },
- pick(f,j){
-  if(!this.on||f!==this.floor)return;
+ async pick(f,j){
+  if(!this.on||f!==this.floor||this.pend)return;
   const row=this.rows().find(r=>+r.dataset.f===f),btns=row.querySelectorAll('.tw-t');
-  if(this.traps[f].has(j)){
-   this.on=false;btns.forEach((b,k)=>{b.disabled=true;if(this.traps[f].has(k)){b.textContent='💀';b.classList.add(k===j?'trap':'ghost')}});
-   btns[j].classList.remove('ghost');btns[j].classList.add('trap');
-   this.mark();setRunning('tower',false);settle('Tour',this.bet,0);
-   $('#tower-sub').textContent=`Piège à l'étage ${f+1}`;toast(`Piège ! -${this.bet.toFixed(2)}${CR}`,'lose');
-  }else{
-   btns[j].textContent='💎';btns[j].classList.add('safe');this.floor++;Snd.tick(this.floor);
-   $('#tower-mult').textContent=this.multAt(this.floor).toFixed(2)+'x';
-   $('#tower-sub').textContent=this.floor<FLOORS?`Étage ${this.floor+1} sur ${FLOORS}`:'Sommet atteint';
-   this.mark();
-   if(this.floor===FLOORS){Ach.unlock('tower');if(+$('#tower-diff').value===3)Ach.unlock('towerx');this.cash()}
+  if(this.round){
+   this.pend=true;let r;try{r=await Srv.act(this.round,'pick',{f,j})}catch(e){this.pend=false;return Srv.err(e)}this.pend=false;
+   if(Srv.over('tower',r,()=>{this.on=false;this.mark()}))return;
+   if(r.trap){this.traps[f]=new Set(r.traps||[j]);return this.lose(f,j,btns,r)}
+   return this.safe(f,j,btns,r);
   }
+  if(this.traps[f].has(j))return this.lose(f,j,btns,null);
+  this.safe(f,j,btns,null);
  },
- cash(){
-  if(!this.on||this.floor<1)return;this.on=false;
-  const m=this.multAt(this.floor),p=Bank.pay(this.bet*m);
+ lose(f,j,btns,sv){
+  this.on=false;btns.forEach((b,k)=>{b.disabled=true;if(this.traps[f].has(k)){b.textContent='💀';b.classList.add(k===j?'trap':'ghost')}});
+  btns[j].classList.remove('ghost');btns[j].classList.add('trap');
+  this.mark();setRunning('tower',false);if(sv)Srv.paid(sv);settle('Tour',this.bet,0);
+  $('#tower-sub').textContent=`Piège à l'étage ${f+1}`;toast(`Piège ! -${this.bet.toFixed(2)}${CR}`,'lose');
+ },
+ safe(f,j,btns,sv){
+  btns[j].textContent='💎';btns[j].classList.add('safe');this.floor++;Snd.tick(this.floor);
+  $('#tower-mult').textContent=this.multAt(this.floor).toFixed(2)+'x';
+  $('#tower-sub').textContent=this.floor<FLOORS?`Étage ${this.floor+1} sur ${FLOORS}`:'Sommet atteint';
+  this.mark();
+  if(this.floor===FLOORS){if(sv)return this.end(sv);Ach.unlock('tower');if(+$('#tower-diff').value===3)Ach.unlock('towerx');this.cash()}
+ },
+ async cash(){
+  if(!this.on||this.floor<1||this.pend)return;
+  if(this.round){
+   this.pend=true;let r;try{r=await Srv.act(this.round,'cash')}catch(e){this.pend=false;return Srv.err(e)}this.pend=false;
+   if(Srv.over('tower',r,()=>{this.on=false;this.mark()}))return;
+   return this.end(r);
+  }
+  this.end(null);
+ },
+ end(sv){
+  this.on=false;
+  const m=sv?+sv.mult:this.multAt(this.floor),p=sv?Srv.paid(sv):Bank.pay(this.bet*m);
   this.mark();this.rows().forEach(r=>r.querySelectorAll('.tw-t').forEach(b=>b.disabled=true));
   setRunning('tower',false);settle('Tour',this.bet,p);$('#tower-sub').textContent=`Encaissé à ${m.toFixed(2)}x`;
   toast(`Encaissé : +${(p-this.bet).toFixed(2)}${CR}`,'win');
@@ -1883,7 +2059,7 @@ const Tower={floor:0,traps:[],bet:0,on:false,
 };
 
 /* ---------- BLACKJACK : sabot infini, le donneur reste à 17 ---------- */
-const BJ={p:[],d:[],bet:0,on:false,nat:false,
+const BJ={p:[],d:[],bet:0,on:false,nat:false,round:null,pend:false,
  card(){return{r:1+Math.floor(Math.random()*13),s:Math.floor(Math.random()*4)}},
  val(h){let t=0,a=0;h.forEach(c=>{t+=c.r===1?11:Math.min(10,c.r);if(c.r===1)a++});while(t>21&&a){t-=10;a--}return t},
  reset(){if(this.on)return;this.p=[];this.d=[];this.render(false);$('#bj-mult').textContent='Blackjack';$('#bj-sub').textContent='Approche-toi de 21 sans le dépasser'},
@@ -1894,26 +2070,55 @@ const BJ={p:[],d:[],bet:0,on:false,nat:false,
   $('#bj-pt').textContent=this.p.length?this.val(this.p):'';
   $('#bj-dbl').disabled=!(this.on&&this.p.length===2&&Bank.bal>=this.bet);
  },
- start(){
-  if(current)return;const b=getBet('bj');if(!b||!Bank.take(b))return;
-  this.bet=b;this.p=[this.card(),this.card()];this.d=[this.card(),this.card()];this.on=true;
+ async start(){
+  if(current)return;const b=getBet('bj');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.start('bj','bj',b,{});if(!sv)return}else if(!Bank.take(b))return;
+  this.round=sv?sv.round:null;this.pend=false;this.bet=b;
+  if(sv&&sv.p&&sv.d){this.p=sv.p;this.d=sv.d}                       // distribution déjà terminée (21 d'entrée)
+  else if(sv){this.p=sv.pub.p;this.d=[sv.pub.d[0],{r:1,s:0}]}      // la 2e carte du donneur reste cachée sur le serveur
+  else{this.p=[this.card(),this.card()];this.d=[this.card(),this.card()]}
+  this.on=true;
   toast('');setRunning('bj',true);$('#bj-acts').classList.add('on');$('#bj-mult').textContent='À toi de jouer';
-  this.nat=this.val(this.p)===21;
-  if(this.nat||this.val(this.d)===21)return this.end();
+  this.nat=this.p.length===2&&this.val(this.p)===21;
+  if(sv&&sv.p&&sv.d)return this.end(sv);
+  if(!sv&&(this.nat||this.val(this.d)===21))return this.end();
   $('#bj-sub').textContent='Tirer, rester ou doubler ?';this.render(true);
  },
- hit(){if(!this.on)return;this.p.push(this.card());Snd.tick(this.p.length);const v=this.val(this.p);if(v>21)return this.end();if(v===21)return this.stand();this.render(true)},
- double(){
-  if(!this.on||this.p.length!==2||!Bank.take(this.bet))return;
+ async srv(action){
+  this.pend=true;let j;try{j=await Srv.act(this.round,action)}catch(e){this.pend=false;Srv.err(e);return null}this.pend=false;
+  if(Srv.over('bj',j,()=>{this.on=false;$('#bj-acts').classList.remove('on')}))return null;
+  return j;
+ },
+ async hit(){
+  if(!this.on||this.pend)return;
+  if(this.round){const j=await this.srv('hit');if(!j)return;this.p=j.p;Snd.tick(this.p.length);if(j.d)return this.reveal(j);return this.render(true)}
+  this.p.push(this.card());Snd.tick(this.p.length);const v=this.val(this.p);if(v>21)return this.end();if(v===21)return this.stand();this.render(true)
+ },
+ async double(){
+  if(!this.on||this.p.length!==2||this.pend)return;
+  if(this.round){if(Bank.bal<this.bet)return toast('Solde insuffisant','lose');const j=await this.srv('double');if(!j)return;Snd.tick(3);return this.reveal(j)}
+  if(!Bank.take(this.bet))return;
   this.bet*=2;this.p.push(this.card());Snd.tick(3);if(this.val(this.p)>21)return this.end();this.stand();
  },
- stand(){
-  if(!this.on)return;this.on=false;$('#bj-acts').classList.remove('on');this.render(false);$('#bj-sub').textContent='Le donneur joue';
+ async stand(){
+  if(!this.on||this.pend)return;
+  if(this.round){const j=await this.srv('stand');if(j)this.reveal(j);return}
+  this.on=false;$('#bj-acts').classList.remove('on');this.render(false);$('#bj-sub').textContent='Le donneur joue';
   const step=()=>{if(this.val(this.d)<17){this.d.push(this.card());Snd.tick(2);this.render(false);setTimeout(step,520)}else this.end()};
   setTimeout(step,520);
  },
- end(){
-  this.on=false;$('#bj-acts').classList.remove('on');this.render(false);
+ reveal(j){   // en ligne : le serveur a déjà joué le donneur ; on montre ses cartes une à une
+  this.on=false;$('#bj-acts').classList.remove('on');this.bet=+j.bet||this.bet;this.p=j.p;
+  const all=j.d;this.d=all.slice(0,2);this.render(false);
+  if(all.length<=2)return this.end(j);
+  $('#bj-sub').textContent='Le donneur joue';let k=2;
+  const step=()=>{if(k<all.length){this.d.push(all[k++]);Snd.tick(2);this.render(false);setTimeout(step,520)}else this.end(j)};
+  setTimeout(step,520);
+ },
+ end(sv){
+  this.on=false;$('#bj-acts').classList.remove('on');
+  if(sv&&sv.p&&sv.d){this.p=sv.p;this.d=sv.d;this.bet=+sv.bet||this.bet}
+  this.render(false);
   const pv=this.val(this.p),dv=this.val(this.d),dn=this.d.length===2&&dv===21;let m,lbl;
   if(this.nat&&!dn){m=2.5;lbl='Blackjack !';Ach.unlock('bj')}
   else if(this.nat&&dn){m=1;lbl='Deux blackjacks : égalité'}
@@ -1925,7 +2130,7 @@ const BJ={p:[],d:[],bet:0,on:false,nat:false,
   else{m=0;lbl=`${pv} contre ${dv}`}
   $('#bj-mult').textContent=lbl;$('#bj-sub').textContent=m>1?'Gagné':m===1?'Mise rendue':'Perdu';
   setRunning('bj',false);
-  let p=0;if(m===1){Bank.set(Bank.bal+this.bet);p=this.bet}else if(m>1)p=Bank.pay(this.bet*m);
+  let p=0;if(sv)p=Srv.paid(sv);else if(m===1){Bank.set(Bank.bal+this.bet);p=this.bet}else if(m>1)p=Bank.pay(this.bet*m);
   settle('Blackjack',this.bet,p);const net=Math.round((p-this.bet)*100)/100;
   toast(`${lbl} : ${net>=0?'+':''}${net.toFixed(2)}${CR}`,net>0?'win':net<0?'lose':'');
  }
@@ -1959,13 +2164,13 @@ const Roul={sel:new Set(),rot:0,
   $('#roul-sum').innerHTML=n?`${n} pari${n>1?'s':''}, soit ${(n*b).toFixed(0)}${CR} au total`:'Aucun pari : touche une case du tapis';
  },
  payout(k,n){if(k[0]==='n')return +k.slice(1)===n?36:0;const o=ROUT.find(x=>x[0]===k);return o[2](n)?o[3]:0},
- spin(){
+ async spin(){
   if(current)return;if(!this.sel.size)return toast('Choisis au moins une case sur le tapis','lose');
   const b=getBet('roul');if(!b)return;const tot=b*this.sel.size;
   if(tot>Bank.bal)return toast(`Solde insuffisant pour ${this.sel.size} paris de ${b}`,'lose');
-  if(!Bank.take(tot))return;
+  let sv=null;if(Srv.on){sv=await Srv.play('roul','roul',b,{sels:[...this.sel]});if(!sv)return}else if(!Bank.take(tot))return;
   busy('roul',true);document.querySelectorAll('.rc').forEach(x=>{x.disabled=true;x.classList.remove('hit')});toast('');$('#roul-mult').textContent='...';$('#roul-sub').textContent='La bille tourne';
-  const n=Math.floor(Math.random()*37),i=RORDER.indexOf(n),target=((-i*360/37+(Math.random()-.5)*6)%360+360)%360;
+  const n=sv?sv.res.n:Math.floor(Math.random()*37),i=RORDER.indexOf(n),target=((-i*360/37+(Math.random()-.5)*6)%360+360)%360;
   this.rot=(Math.floor(this.rot/360)+6)*360+target;$('#roul-canvas').style.transform=`rotate(${this.rot}deg)`;
   for(let k=0;k<14;k++)Snd.tone(700-k*25,.04,'triangle',.03,k*.27);
   setTimeout(()=>{
@@ -1973,7 +2178,7 @@ const Roul={sel:new Set(),rot:0,
    $('#roul-mult').innerHTML=`<span class="rnum ${rcol(n)}">${n}</span>`;$('#roul-sub').textContent=n===0?'Zéro':`${REDS.has(n)?'Rouge':'Noir'}, ${n%2?'impair':'pair'}`;
    const hit=document.querySelector(`.rc[data-k="n${n}"]`);if(hit)hit.classList.add('hit');
    if(plein)Ach.unlock('plein');
-   const p=ret?Bank.pay(ret):0;settle('Roulette',tot,p);const net=Math.round((p-tot)*100)/100;
+   const p=sv?Srv.paid(sv):ret?Bank.pay(ret):0;settle('Roulette',tot,p);const net=Math.round((p-tot)*100)/100;
    toast(`${n} : ${net>=0?'+':''}${net.toFixed(2)}${CR}`,net>0?'win':'lose');
    busy('roul',false);document.querySelectorAll('.rc').forEach(x=>x.disabled=false);this.upd();
   },4150);
@@ -1997,10 +2202,11 @@ const Race={pick:0,pos:[0,0,0,0,0],win:-1,raf:0,
    const f=fs(rcv,13,600,1.7);c.fillStyle='rgba(244,239,224,.85)';c.font=`bold ${f}px Instrument Sans,Arial`;c.textAlign='left';c.fillText(r.n,8,y-lane/2+f+3);
   });
  },
- go(){
-  if(current)return;const b=getBet('race');if(!b||!Bank.take(b))return;
+ async go(){
+  if(current)return;const b=getBet('race');if(!b)return;
+  let sv=null;if(Srv.on){sv=await Srv.play('race','race',b,{pick:this.pick});if(!sv)return}else if(!Bank.take(b))return;
   busy('race',true);document.querySelectorAll('.shipb').forEach(x=>x.disabled=true);toast('');$('#race-mult').textContent='...';$('#race-sub').textContent='Partez !';
-  let u=Math.random(),w=0;for(;w<4;w++){u-=RACERS[w].p;if(u<0)break}this.win=-1;
+  let u=Math.random(),w=0;for(;w<4;w++){u-=RACERS[w].p;if(u<0)break}if(sv)w=sv.res.w;this.win=-1;
   const T=RACERS.map((_,i)=>i===w?1:1.04+Math.random()*.22);
   const curves=RACERS.map(()=>{const k=Array.from({length:8},()=>.5+Math.random());const s=k.reduce((a,b)=>a+b,0);let acc=0;return[0,...k.map(v=>acc+=v/s)]});
   const prog=(i,t)=>{const u=Math.min(1,t/T[i]),f=u*8,j=Math.min(7,Math.floor(f));return curves[i][j]+(curves[i][j+1]-curves[i][j])*(f-j)};
@@ -2015,7 +2221,7 @@ const Race={pick:0,pos:[0,0,0,0,0],win:-1,raf:0,
     this.raf=0;const r=RACERS[w],ok=w===this.pick;
     $('#race-mult').textContent=`${r.n} gagne`;$('#race-sub').textContent=ok?`Ton vaisseau a gagné, cote x${RACERS[this.pick].o}`:`Ton vaisseau, ${RACERS[this.pick].n}, a perdu`;
     if(ok&&w===4)Ach.unlock('race');
-    finish('Course',b,ok?r.o:0,`${r.n} gagne`);busy('race',false);document.querySelectorAll('.shipb').forEach(x=>x.disabled=false);
+    finish('Course',b,ok?r.o:0,`${r.n} gagne`,sv);busy('race',false);document.querySelectorAll('.shipb').forEach(x=>x.disabled=false);
    }
   };
   this.raf=requestAnimationFrame(step);
@@ -2112,7 +2318,7 @@ const ACH=[
 const Ach={
  has(id){return Prog.d.ach.includes(id)},
  unlock(id){
-  if(this.has(id))return;const a=ACH.find(x=>x.id===id);if(!a)return;
+  if(Srv.on||this.has(id))return;const a=ACH.find(x=>x.id===id);if(!a)return;
   Prog.d.ach.push(id);
   if(a.r)Bank.set(Bank.bal+a.r);
   if(a.item&&!Shop.own.includes(a.item)){Shop.own.push(a.item);Shop.save()}
@@ -2143,6 +2349,7 @@ const QPOOL=[
 const Quests={d:{day:'',p:[0,0,0],done:[0,0,0]},
  today(){const t=new Date();return`${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`},
  list(){
+  if(Srv.on&&Srv.q&&Array.isArray(Srv.q.idx)&&Srv.q.idx.length===3)return Srv.q.idx.map(i=>QPOOL[i]);
   let h=0;for(const ch of this.d.day)h=(h*31+ch.charCodeAt(0))>>>0;
   const idx=[...QPOOL.keys()],out=[];
   while(out.length<3){h=(h*1103515245+12345)>>>0;const j=h%idx.length;out.push(QPOOL[idx.splice(j,1)[0]])}
@@ -2150,7 +2357,7 @@ const Quests={d:{day:'',p:[0,0,0],done:[0,0,0]},
  },
  load(){try{const s=JSON.parse(localStorage.getItem('gc_quests'));if(s&&s.day)this.d=s}catch(e){}this.check()},
  save(){try{localStorage.setItem('gc_quests',JSON.stringify(this.d))}catch(e){}},
- check(){const t=this.today();if(this.d.day!==t){this.d={day:t,p:[0,0,0],done:[0,0,0]};this.save()}},
+ check(){if(Srv.on)return;const t=this.today();if(this.d.day!==t){this.d={day:t,p:[0,0,0],done:[0,0,0]};this.save()}},
  round(g,bet,pay){
   this.check();const m=pay/bet,win=pay>bet;
   this.list().forEach((q,i)=>{
@@ -2189,6 +2396,7 @@ const Prog={d:{xp:0,lvl:1,ach:[],streak:0,played:[],recent:{},rounds:0,bestMult:
  },
  round(g,bet,pay){
   const d=this.d,m=Math.round(pay/bet*100)/100,win=pay>bet,net=pay-bet;
+  if(Srv.on){(d.recent[g]=d.recent[g]||[]).unshift(m);if(d.recent[g].length>10)d.recent[g].length=10;this.save();Strip.render(g);return}
   d.rounds++;d.streak=win?d.streak+1:0;
   (d.recent[g]=d.recent[g]||[]).unshift(m);if(d.recent[g].length>10)d.recent[g].length=10;
   if(!d.played.includes(g))d.played.push(g);
@@ -2254,14 +2462,16 @@ const BonusWheel={rot:0,spinning:false,
    c.save();c.rotate(a0+A/2);c.fillStyle=v===1000?'#2a1c00':'#f4efe0';c.font='bold 18px Instrument Sans,Arial';c.textAlign='right';c.textBaseline='middle';c.fillText(v,R-12,0);c.restore()});
   c.fillStyle='#151c3d';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#f2b84b';c.lineWidth=4;c.stroke();c.restore();
  },
- spin(){
+ async spin(){
   if(this.spinning||Daily.left()>0)return;this.spinning=true;$('#bonus-go').disabled=true;
-  try{localStorage.setItem(Daily.KEY,String(Date.now()))}catch(e){}
-  const i=Math.floor(Math.random()*12),target=((-(i+.5)*30+(Math.random()-.5)*16)%360+360)%360;
+  let sv=null,i;
+  if(Srv.on){try{sv=await Srv.call('gc_daily',{});i=sv.i}catch(e){this.spinning=false;$('#bonus-go').disabled=false;return Srv.err(e)}}
+  else{try{localStorage.setItem(Daily.KEY,String(Date.now()))}catch(e){}i=Math.floor(Math.random()*12)}
+  const target=((-(i+.5)*30+(Math.random()-.5)*16)%360+360)%360;
   this.rot=(Math.floor(this.rot/360)+5)*360+target;$('#bonus-canvas').style.transform=`rotate(${this.rot}deg)`;
   for(let k=0;k<10;k++)Snd.tone(320+k*40,.05,'square',.03,k*.3);
   setTimeout(()=>{
-   const v=BONUS[i];Bank.set(Bank.bal+v);Snd.win();Fx.play(v>=300);this.spinning=false;
+   const v=BONUS[i];if(sv)Srv.apply(sv.w);else Bank.set(Bank.bal+v);Snd.win();Fx.play(v>=300);this.spinning=false;
    $('#bonus-res').innerHTML=`Tu gagnes <b>+${v}</b>${CR}`;toast(`Bonus du jour : +${v}${CR}`,'win');Daily.render();Lobby.render();
   },3700);
  }
@@ -2292,6 +2502,7 @@ Shop.load();Bank.load();Snd.load();Stats.load();Prog.load();Quests.load();Strip.
 document.querySelectorAll('.game .rail').forEach(r=>r.insertAdjacentHTML('afterbegin','<button class="back" onclick="navigateTo(\'lobby\')">← Tous les jeux</button>'));
 document.querySelectorAll('.game:not(#coin-page) .rail .bar').forEach(b=>b.insertAdjacentHTML('afterend','<p class="keyhint">Raccourci : Espace pour jouer</p>'));Crash.reset();Mines.build(false);Dice.upd();Plinko.setup();Wheel.draw();HiLo.reset();Slots.render();Keno.build();Tower.build(false);
 setTimeout(()=>document.body.classList.remove('intro'),1600);
+Srv.ready=Srv.init();
 </script>
 </body>
 </html>
