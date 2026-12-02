@@ -754,19 +754,22 @@ input,select{background:rgba(0,0,0,.25);box-shadow:inset 0 2px 6px rgba(0,0,0,.2
   .pod b{font-size:.88rem}.pod .pv2{font-size:.9rem}
   .adm-grid{grid-template-columns:1fr}.adm-row{grid-template-columns:1fr}
 }
-.getapp{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:34px 0 0;padding:26px 30px;border-radius:26px;border:1px solid var(--line);
-  background:radial-gradient(60% 140% at 100% 50%,color-mix(in srgb,var(--brass) 18%,transparent),transparent 70%),var(--void2)}
-.getapp[hidden]{display:none}
-.ga-txt h2{font:700 1.4rem var(--f-d);letter-spacing:-.02em;margin:0 0 6px}
-.ga-txt p{margin:0;color:var(--mute);max-width:46ch}
-.ga-btns{display:flex;gap:10px;flex-wrap:wrap}
-.ga-btn{display:flex;align-items:center;gap:10px;padding:10px 18px 10px 14px;border-radius:16px;background:var(--ivory);color:#151c3d;text-decoration:none;border:0;cursor:pointer;font-family:var(--f-b);text-align:left;transition:transform .15s}
-.ga-btn:hover{transform:translateY(-2px)}
-.ga-btn svg{width:26px;height:26px;flex:none}
-.ga-btn small{display:block;font-size:.72rem;opacity:.7}
-.ga-btn b{display:block;font:700 1rem var(--f-d)}
-.ga-btn.ghost{background:rgba(255,255,255,.08);color:var(--ivory);border:1px solid var(--line)}
-@media (max-width:640px){.getapp{padding:22px 20px}.ga-btns{width:100%}.ga-btn{flex:1 1 140px}}
+
+.top nav{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
+.dl{position:relative;display:flex;margin-left:8px}
+.dl[hidden]{display:none}
+.dl-btn{display:flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--brass) 60%,transparent);background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--brass);font:700 .9rem var(--f-b);cursor:pointer;transition:background .15s}
+.dl-btn:hover,.dl-btn[aria-expanded=true]{background:var(--brass);color:var(--brass-ink)}
+.dl-btn svg{width:18px;height:18px}
+.dl-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:90;width:280px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:18px;border:1px solid var(--line);background:var(--void2);box-shadow:0 20px 44px rgba(0,0,0,.5);animation:nIn .2s ease-out}
+.dl-menu[hidden]{display:none}
+.dl-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:0;background:none;color:var(--ivory);text-decoration:none;text-align:left;font-family:var(--f-b);cursor:pointer}
+.dl-it:hover,.dl-it:focus-visible{background:rgba(255,255,255,.07)}
+.dl-it svg{width:24px;height:24px;flex:none}
+.dl-it b{display:block;font-size:.95rem}.dl-it small{color:var(--mute);font-size:.8rem}
+.dl-it.mine{background:color-mix(in srgb,var(--brass) 14%,transparent)}
+.dl-it.mine small::after{content:" (ton appareil)"}
+@media (max-width:600px){.top nav .navlink{padding:7px 7px;font-size:.84rem}.dl{margin-left:2px}.dl-btn{padding:0;width:34px;justify-content:center;height:34px}.dl-btn span{display:none}.dl-menu{position:fixed;top:auto;left:16px;right:16px;width:auto;margin-top:0}}
 </style>
 </head>
 <body class="intro">
@@ -779,6 +782,14 @@ input,select{background:rgba(0,0,0,.25);box-shadow:inset 0 2px 6px rgba(0,0,0,.2
     <button class="navlink" id="stats-btn" data-nav="stats-page" onclick="navigateTo('stats-page')">Profil</button>
     <button class="navlink" id="board-btn" data-nav="board-page" onclick="navigateTo('board-page')">Classement</button>
     <button class="navlink" id="snd-btn" aria-pressed="true" onclick="Snd.toggle()">Son activé</button>
+    <div class="dl" id="dl">
+      <button class="dl-btn" id="dl-btn" aria-haspopup="true" aria-expanded="false" aria-controls="dl-menu" aria-label="Télécharger l'appli" onclick="AppDl.toggle(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Télécharger</span></button>
+      <div class="dl-menu" id="dl-menu" hidden>
+        <a class="dl-it" data-os="android" href="https://github.com/Timothee911/galactic-casino/releases/latest/download/GalacticCasino.apk" download><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 9h10v8a1 1 0 0 1-1 1h-1v3h-2v-3h-2v3H9v-3H8a1 1 0 0 1-1-1Zm-3 0h2v6H4Zm14 0h2v6h-2ZM8.6 4.2 7.5 2.6l.8-.6 1.2 1.7A6 6 0 0 1 12 3a6 6 0 0 1 2.5.6l1.2-1.6.8.6-1.1 1.6A5 5 0 0 1 17 8H7a5 5 0 0 1 1.6-3.8ZM10 5.5a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6Zm4 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6Z"/></svg><span><b>Android</b><small>Appli .apk</small></span></a>
+        <a class="dl-it" data-os="windows" href="https://github.com/Timothee911/galactic-casino/releases/latest/download/GalacticCasino-Setup.exe" download><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10 4.5v7H3Zm8-1.1L21 3v8.5H11ZM3 12.5h7v7l-7-1Zm8 0h10V21l-10-1.4Z"/></svg><span><b>Windows</b><small>Installateur .exe</small></span></a>
+        <button class="dl-it" data-os="ios" onclick="AppDl.ios()"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 0 0-3.4-1.8c-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8A4.5 4.5 0 0 0 4.7 9.6c-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.9 2.3s1.6-.8 3-.8 1.8.8 3 .7 2-1.1 2.7-2.2a9.6 9.6 0 0 0 1.3-2.6 3.9 3.9 0 0 1-2.3-3.5ZM14.2 5.8A4 4 0 0 0 15.1 3a4.1 4.1 0 0 0-2.7 1.4 3.8 3.8 0 0 0-1 2.7 3.4 3.4 0 0 0 2.8-1.3Z"/></svg><span><b>iPhone</b><small>Sur l'écran d'accueil</small></span></button>
+      </div>
+    </div>
   </nav>
   <div class="wallet">
     <button class="lvl" id="lvl-chip" onclick="navigateTo('stats-page')" aria-label="Ton niveau, voir le profil"></button>
@@ -962,14 +973,6 @@ input,select{background:rgba(0,0,0,.25);box-shadow:inset 0 2px 6px rgba(0,0,0,.2
       <span class="meta"><span class="txt"><span class="tname">Course</span><span class="tdesc">Parie sur le bon vaisseau</span><span class="last" data-g="Course"></span></span><span class="odds">jusqu'à 12x</span></span>
     </button>
   </div>
-  <section class="getapp" id="getapp">
-    <div class="ga-txt"><h2>Galactic Casino dans ta poche</h2><p>Installe l'appli : une icône sur ton écran, le jeu en plein écran, et il marche même sans internet.</p></div>
-    <div class="ga-btns">
-      <a class="ga-btn" href="https://github.com/Timothee911/galactic-casino/releases/latest/download/GalacticCasino.apk" download><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 9h10v8a1 1 0 0 1-1 1h-1v3h-2v-3h-2v3H9v-3H8a1 1 0 0 1-1-1Zm-3 0h2v6H4Zm14 0h2v6h-2ZM8.6 4.2 7.5 2.6l.8-.6 1.2 1.7A6 6 0 0 1 12 3a6 6 0 0 1 2.5.6l1.2-1.6.8.6-1.1 1.6A5 5 0 0 1 17 8H7a5 5 0 0 1 1.6-3.8ZM10 5.5a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6Zm4 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6Z"/></svg><span><small>Télécharger pour</small><b>Android</b></span></a>
-      <a class="ga-btn" href="https://github.com/Timothee911/galactic-casino/releases/latest/download/GalacticCasino-Setup.exe" download><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10 4.5v7H3Zm8-1.1L21 3v8.5H11ZM3 12.5h7v7l-7-1Zm8 0h10V21l-10-1.4Z"/></svg><span><small>Télécharger pour</small><b>Windows</b></span></a>
-      <button class="ga-btn ghost" onclick="AppDl.ios()"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 0 0-3.4-1.8c-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8A4.5 4.5 0 0 0 4.7 9.6c-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.9 2.3s1.6-.8 3-.8 1.8.8 3 .7 2-1.1 2.7-2.2a9.6 9.6 0 0 0 1.3-2.6 3.9 3.9 0 0 1-2.3-3.5ZM14.2 5.8A4 4 0 0 0 15.1 3a4.1 4.1 0 0 0-2.7 1.4 3.8 3.8 0 0 0-1 2.7 3.4 3.4 0 0 0 2.8-1.3Z"/></svg><span><small>Sur iPhone</small><b>Écran d'accueil</b></span></button>
-    </div>
-  </section>
   <div class="foot"><button class="linkbtn" onclick="navigateTo('admin-page')">Administration</button></div>
 </main>
 
@@ -2591,7 +2594,17 @@ const TROPHY='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8h24v14a1
 const emptyState=(t,d)=>`<li class="empty-state">${TROPHY}<b>${t}</b><span>${d}</span></li>`;
 const AppDl={
  inApp(){return/; wv\)|Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches},
- init(){if(this.inApp())$('#getapp').hidden=true},
+ os(){const u=navigator.userAgent;return/Android/i.test(u)?'android':/iPhone|iPad|iPod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Windows/i.test(u)?'windows':''},
+ init(){
+  if(this.inApp()){$('#dl').hidden=true;return}
+  const o=this.os();document.querySelectorAll('.dl-it').forEach(x=>{x.classList.toggle('mine',x.dataset.os===o);if(x.dataset.os===o)x.parentNode.prepend(x)});
+  document.addEventListener('click',e=>{if(!e.target.closest('#dl'))this.close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')this.close()});
+  document.querySelectorAll('.dl-it').forEach(x=>x.addEventListener('click',()=>setTimeout(()=>this.close(),50)));
+ },
+ toggle(e){e.stopPropagation();const m=$('#dl-menu'),open=m.hidden;m.hidden=!open;$('#dl-btn').setAttribute('aria-expanded',String(open));
+  if(open){const r=$('#dl-btn').getBoundingClientRect();if(innerWidth<=600)m.style.top=(r.bottom+10)+'px';else m.style.top='';(m.querySelector('.dl-it')).focus()}},
+ close(){const m=$('#dl-menu');if(m&&!m.hidden){m.hidden=true;$('#dl-btn').setAttribute('aria-expanded','false')}},
  ios(){Notif.show('Installer sur iPhone',"Ouvre le jeu dans Safari, touche le bouton Partager, puis « Sur l'écran d'accueil ».",'📱')}
 };
 const Board={sort:'win',
