@@ -1,0 +1,26 @@
+{
+  "name": "galactic-casino",
+  "productName": "Galactic Casino",
+  "version": "1.0.0",
+  "description": "Casino de mini-jeux avec des crédits virtuels. Aucun argent réel.",
+  "author": "Timothee911",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "dev.timdev.galacticcasino",
+    "productName": "Galactic Casino",
+    "files": ["main.js", "app/**"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis"], "icon": "app/icons/icon-512.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "artifactName": "GalacticCasino-Setup.exe"
+    }
+  }
+}

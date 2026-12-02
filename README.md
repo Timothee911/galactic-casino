@@ -30,8 +30,14 @@ Mise minimum : **10 crédits**. **Max** mise tout le solde (avec confirmation), 
 ## Boutique
 Thèmes (dont Néon et Rétro), badges, vaisseaux pour Canyon, animations de victoire, sons (Arcade 8 bits, Cristal) et Boost VIP (+5 % de gains).
 
-## Appli installable
-Sur la version en ligne (GitHub Pages), le navigateur propose « Ajouter à l'écran d'accueil » : le casino s'ouvre alors en plein écran et marche hors ligne.
+## Applis à télécharger
+- **Android** : [GalacticCasino.apk](https://github.com/Timothee911/galactic-casino/releases/latest/download/GalacticCasino.apk). Ouvre le fichier et autorise l'installation depuis cette source.
+- **Windows** : [GalacticCasino-Setup.exe](https://github.com/Timothee911/galactic-casino/releases/latest/download/GalacticCasino-Setup.exe).
+- **iPhone** : ouvre le jeu dans Safari, Partager, puis « Sur l'écran d'accueil ».
+
+Les applis ouvrent la version en ligne (toujours à jour, compte Tim-dev compris) et basculent sur une copie intégrée sans internet. GitHub les reconstruit à chaque modification du jeu (`.github/workflows/app.yml`) et les publie dans la release `app-latest`. Code : `android/` (WebView) et `desktop/` (Electron).
+
+Signature Android : sans clé secrète, l'APK est signé avec une clé de test, et il faut désinstaller l'ancienne version avant d'installer une mise à jour. Pour des mises à jour par-dessus, ajoute dans les secrets du dépôt `ANDROID_KEYSTORE_B64` (la clé en base64, alias `galactic`) et `ANDROID_KEYSTORE_PASSWORD`.
 
 ## Admin
 Une page admin protégée par un code permet d'ajuster le solde et la boutique. Le code est vérifié côté navigateur (hash SHA-256) : c'est pratique pour un jeu local, pas une vraie sécurité.

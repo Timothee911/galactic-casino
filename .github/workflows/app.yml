@@ -1,0 +1,99 @@
+name: Applications
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'manifest.webmanifest', 'icons/**', 'android/**', 'desktop/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-build
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Appli Android
+    runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Copier le jeu dans l'appli
+        run: |
+          mkdir -p android/app/src/main/assets/icons
+          cp index.html manifest.webmanifest android/app/src/main/assets/
+          cp icons/*.png android/app/src/main/assets/icons/
+      - name: Préparer la signature (si la clé secrète existe)
+        if: env.KS_B64 != ''
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=galactic" >> "$GITHUB_ENV"
+      - name: Construire l'APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - run: cp android/app/build/outputs/apk/release/app-release.apk GalacticCasino.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: GalacticCasino.apk
+
+  windows:
+    name: Appli Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copier le jeu dans l'appli
+        shell: bash
+        run: |
+          mkdir -p desktop/app/icons
+          cp index.html manifest.webmanifest desktop/app/
+          cp icons/*.png desktop/app/icons/
+      - name: Construire l'installateur
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/dist/GalacticCasino-Setup.exe
+
+  release:
+    name: Mettre en téléchargement
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-latest
+          name: "Galactic Casino, les applis"
+          make_latest: true
+          body: |
+            Applis de Galactic Casino, reconstruites automatiquement à chaque mise à jour du jeu.
+
+            - **Android** : télécharge `GalacticCasino.apk`, ouvre-le et autorise l'installation depuis cette source.
+            - **Windows** : télécharge `GalacticCasino-Setup.exe` et lance-le.
+
+            Crédits virtuels uniquement, aucun argent réel.
+          files: |
+            GalacticCasino.apk
+            GalacticCasino-Setup.exe
